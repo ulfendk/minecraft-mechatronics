@@ -1,0 +1,14 @@
+{
+	"schemaVersion": 1,
+	"id": "mechatronics-test",
+	"version": "1.0.0",
+	"name": "Mechatronics tests",
+	"environment": "*",
+	"entrypoints": {
+		"fabric-gametest": ["dk.ulfen.mechatronics.test.MechatronicsGameTests"],
+		"fabric-client-gametest": ["dk.ulfen.mechatronics.test.MechatronicsClientGameTest"]
+	},
+	"depends": {
+		"mechatronics": "*"
+	}
+}

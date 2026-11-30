@@ -1,0 +1,27 @@
+{
+	"schemaVersion": 1,
+	"id": "mechatronics",
+	"version": "${version}",
+	"name": "Mechatronics",
+	"description": "Hinges, turntables and linear actuators that move whatever you build, with controllers, sensors and remotes to run them.",
+	"authors": ["ulfendk"],
+	"contact": {
+		"homepage": "https://ulfendk.github.io/minecraft-mechatronics/",
+		"sources": "https://github.com/ulfendk/minecraft-mechatronics",
+		"issues": "https://github.com/ulfendk/minecraft-mechatronics/issues"
+	},
+	"license": "MIT",
+	"icon": "assets/mechatronics/icon.png",
+	"environment": "*",
+	"entrypoints": {
+		"main": ["dk.ulfen.mechatronics.Mechatronics"],
+		"client": ["dk.ulfen.mechatronics.client.MechatronicsClient"]
+	},
+	"mixins": ["mechatronics.mixins.json"],
+	"depends": {
+		"fabricloader": ">=0.19.5",
+		"minecraft": "~26.3",
+		"java": ">=25",
+		"fabric-api": "*"
+	}
+}
