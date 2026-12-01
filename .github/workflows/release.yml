@@ -62,6 +62,7 @@ jobs:
             dist/*.jar
             build/preview/sheet.png
             build/preview/shark.png
+            build/preview/kits.png
 
   refresh-site:
     # Pages may only deploy from main, so re-run the main build to refresh the website.

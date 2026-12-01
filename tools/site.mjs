@@ -5,7 +5,8 @@ import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { PNG } from 'pngjs';
 import { build } from './build.mjs';
-import { blockVoxels, renderVoxels, sharkVoxels } from './scene.mjs';
+import { blockVoxels, kitVoxels, renderVoxels } from './scene.mjs';
+import { KITS } from '../src/kits/index.mjs';
 import { items } from '../src/items.mjs';
 import { LANGUAGES, STRINGS } from '../src/i18n.mjs';
 
@@ -30,12 +31,18 @@ function upscale(buf, k) {
 const { version } = await build({ quiet: true });
 await mkdir(join(OUT, 'img', 'blocks'), { recursive: true });
 await mkdir(join(OUT, 'img', 'items'), { recursive: true });
-await mkdir(join(OUT, 'img', 'shark'), { recursive: true });
+await mkdir(join(OUT, 'img', 'kits'), { recursive: true });
 
 const SHOWN = Object.keys(STRINGS.en.blocks);
 for (const id of SHOWN) await writeFile(join(OUT, 'img', 'blocks', `${id}.png`), renderVoxels(blockVoxels(id), { size: 192, yaw: -30, pitch: 28 }));
-const POSES = [45, 20, 0];
-for (const pose of POSES) await writeFile(join(OUT, 'img', 'shark', `${pose}.png`), renderVoxels(sharkVoxels(pose), { size: 480, yaw: -35, pitch: 22 }));
+for (const kit of KITS) {
+  for (const [i, view] of kit.site.views.entries()) {
+    await writeFile(join(OUT, 'img', 'kits', `${kit.id}_${i}.png`), renderVoxels(kitVoxels(kit, view.at), { size: 480, yaw: kit.site.yaw, pitch: kit.site.pitch ?? 24 }));
+  }
+}
+// The shark's first view keeps its old address (the README shows it).
+await mkdir(join(OUT, 'img', 'shark'), { recursive: true });
+await copyFile(join(OUT, 'img', 'kits', 'shark_0.png'), join(OUT, 'img', 'shark', '45.png'));
 for (const item of items) await writeFile(join(OUT, 'img', 'items', `${item.id}.png`), upscale(item.icon, 4));
 await copyFile(join(RP, 'pack_icon.png'), join(OUT, 'img', 'icon.png'));
 await copyFile(join(RP, 'pack_icon.png'), join(OUT, 'favicon.png'));
@@ -55,8 +62,18 @@ function page(lang) {
   const link = (href) => (text) => `<a href="${href}">${esc(text)}</a>`;
   const home = `${INDEX_URL}${L.dir ? L.dir + '/' : ''}`;
 
-  const sharkHtml = POSES.map((pose, i) => `
-      <figure class="card shark"><img src="${up}img/shark/${pose}.png" alt="${esc(t.sharkViews[i])}" loading="lazy" width="480" height="480"><figcaption>${esc(t.sharkViews[i])}</figcaption></figure>`).join('');
+  const li = lang === 'da' ? 1 : 0;
+  const kitHtml = KITS.map((kit) => `
+      <article class="card kit${kit.id === 'shark' ? ' lead' : ''}" id="kit-${kit.id}">
+        <div class="views" style="background: linear-gradient(180deg, ${kit.site.background[0]} 0, ${kit.site.background[1]} 100%)">${kit.site.views.map((v, i) => `
+          <figure><img src="${up}img/kits/${kit.id}_${i}.png" alt="${esc(`${kit.site.title[li]}: ${v.label[li]}`)}" loading="lazy" width="480" height="480"><figcaption>${esc(v.label[li])}</figcaption></figure>`).join('')}
+        </div>
+        <div class="card-body">
+          <h3><img src="${up}img/items/${kit.id}_kit.png" alt="" width="32" height="32"> ${esc(kit.site.title[li])}</h3>
+          <p>${esc(kit.site.lede[li])}</p>
+        </div>
+      </article>`).join('');
+  const itemName = (id) => t.items[id] ?? KITS.find((k) => `${k.id}_kit` === id)?.name[li] ?? id;
 
   const blockHtml = SHOWN.map((id) => `
       <article class="card block">
@@ -68,7 +85,7 @@ function page(lang) {
       </article>`).join('');
 
   const itemHtml = items.map((i) => `
-        <li><img src="${up}img/items/${i.id}.png" alt="" width="48" height="48"><span>${esc(t.items[i.id])}</span></li>`).join('');
+        <li><img src="${up}img/items/${i.id}.png" alt="" width="48" height="48"><span>${esc(itemName(i.id))}</span></li>`).join('');
 
   const switcher = Object.entries(LANGUAGES)
     .filter(([code]) => code !== lang)
@@ -133,16 +150,30 @@ h2 { font-size: 2rem; margin: 0 0 8px; }
 .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; padding: 0; list-style: none; counter-reset: s; }
 .steps li { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 16px 16px 56px; position: relative; }
 .steps li::before { counter-increment: s; content: counter(s); position: absolute; left: 16px; top: 14px; width: 28px; height: 28px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; font-weight: 700; }
+.steps.wide { grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); }
 .note { color: var(--muted); font-size: .92rem; }
 h3.edition { margin: 18px 0 10px; font: 700 1.15rem/1.2 system-ui, -apple-system, "Segoe UI", sans-serif; }
 .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px; }
 .card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; display: flex; flex-direction: column; }
 .portrait { aspect-ratio: 4 / 3; display: grid; place-items: center; background: linear-gradient(180deg, #cfe3f2 0, #e9f1f7 100%); }
 .portrait img { width: 60%; height: auto; }
-.sharks { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
-.card.shark { margin: 0; background: linear-gradient(180deg, #1d5f96 0, #6fb0de 100%); }
-.card.shark img { width: 100%; height: auto; display: block; }
-.card.shark figcaption { padding: 10px 16px; background: var(--surface); font-weight: 700; }
+.kits { grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); }
+.card.kit.lead { grid-column: 1 / -1; }
+.card.kit .views { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; }
+.card.kit figure { margin: 0; position: relative; }
+.card.kit figure img { width: 100%; height: auto; display: block; }
+.card.kit figcaption { position: absolute; left: 8px; bottom: 8px; padding: 2px 10px; border-radius: 999px; background: rgb(0 0 0 / .55); color: #fff; font-size: .85rem; font-weight: 600; }
+.card.kit h3 { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+.card.kit h3 img { width: 32px; height: 32px; }
+.pagenav { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 20px; }
+.pagenav a { text-decoration: none; font-weight: 600; padding: 6px 14px; border-radius: 999px; background: var(--chip); color: var(--ink); }
+.pagenav a:hover { background: var(--line); }
+.guide { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 18px; align-items: start; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; }
+.panel h3 { margin: 0 0 8px; font: 700 1.15rem/1.2 system-ui, -apple-system, "Segoe UI", sans-serif; }
+.panel ol, .panel ul { margin: 0; padding-left: 22px; }
+.panel li { margin: 6px 0; }
+code { background: var(--chip); padding: 1px 6px; border-radius: 6px; font-size: .9em; overflow-wrap: anywhere; }
 .card-body { padding: 14px 16px 16px; }
 .card h3 { margin: 0; font: 700 1.3rem/1.2 system-ui, -apple-system, "Segoe UI", sans-serif; }
 .card p { margin: 0 0 10px; }
@@ -185,6 +216,7 @@ footer { margin-top: 56px; padding: 28px 0 40px; border-top: 1px solid var(--lin
   </div>
 </header>
 <main class="wrap">
+  <nav class="pagenav">${Object.entries({ install: 'install', kits: 'kits', build: 'bedrock-building', blocks: 'blocks' }).map(([k, id]) => `<a href="#${id}">${esc(t.nav[k])}</a>`).join('')}</nav>
   <section id="install">
     <h2>${esc(t.install)}</h2>
     <h3 class="edition">${esc(t.bedrockTitle)}</h3>
@@ -208,11 +240,34 @@ ${t.upgradeSteps.map((step) => `      <li>${step}</li>`).join('\n')}
     <p>${t.upgradeJava}</p>
   </section>
 
-  <section id="shark">
-    <h2>${esc(t.sharkTitle)}</h2>
-    <p class="lede">${esc(t.sharkLede)}</p>
-    <div class="grid sharks">${sharkHtml}
+  <section id="kits">
+    <h2>${esc(t.kitsTitle)}</h2>
+    <p class="lede">${esc(t.kitsLede)}</p>
+    <div class="grid kits">${kitHtml}
     </div>
+  </section>
+
+  <section id="bedrock-building">
+    <h2>${esc(t.buildTitle)}</h2>
+    <p class="lede">${esc(t.buildLede)}</p>
+    <ol class="steps wide">
+${t.buildSteps.map((step) => `      <li>${step}</li>`).join('\n')}
+    </ol>
+    <div class="guide">
+      <div class="panel">
+        <h3>${esc(t.exampleTitle)}</h3>
+        <ol>
+${t.exampleSteps.map((step) => `          <li>${esc(step)}</li>`).join('\n')}
+        </ol>
+      </div>
+      <div class="panel">
+        <h3>${esc(t.tipsTitle)}</h3>
+        <ul>
+${t.tips.map((tip) => `          <li>${tip}</li>`).join('\n')}
+        </ul>
+      </div>
+    </div>
+    <p class="note">${esc(t.javaNote)}</p>
   </section>
 
   <section id="blocks">

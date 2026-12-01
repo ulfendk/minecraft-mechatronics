@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.2.0] - 2026-12-01
+- Seven new ready-made kits besides the shark: Drawbridge (a castle gate whose bridge winds up), Swing Bridge (turns on a turntable to let boats through), Elevator (a glass lift with call buttons at the bottom and the top), Windmill (sails that keep turning), Carousel (ride it round), Flapping Dragon (flaps its wings when you come close) and Secret Vault (a bookcase door and a treasure that rises out of the floor).
+- Kits check for room first (the message says how much they need) and can be dug into the ground a little.
+- The handbook has one page about all the kits.
+- Website: every kit, and a step-by-step guide to building your own on Bedrock.
+
 ## [0.1.0] - 2026-11-30
 First release, for Bedrock and Java (Fabric 26.3):
 - Hinge, Turntable and Linear Actuator: move whatever is attached to their front (up to 512 blocks), or exactly the blocks in a box picked with the Linker.

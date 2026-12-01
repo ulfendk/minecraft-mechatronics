@@ -30,7 +30,7 @@ public class HandbookItem extends Item {
 
 	private static Component title(String id) {
 		if (BLOCK_PAGES.contains(id)) return Component.translatable("block.mechatronics." + id);
-		if (id.equals("rules")) return Component.translatable("mechatronics.page_title.rules");
+		if (id.equals("rules") || id.equals("kits")) return Component.translatable("mechatronics.page_title." + id);
 		return Component.translatable("item.mechatronics." + id);
 	}
 

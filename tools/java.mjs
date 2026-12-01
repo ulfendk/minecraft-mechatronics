@@ -1,6 +1,6 @@
 // Generates the Java edition's resources (java/src/generated/resources) from the same specs
 // as the Bedrock packs: blockstates, models, textures, loot tables, recipes, language files,
-// and the data the mod reads at startup (settings, movable blocks, shark kit, pose fixtures).
+// and the data the mod reads at startup (settings, movable blocks, kits, pose fixtures).
 import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 
@@ -93,7 +93,7 @@ export function poseFixtures() {
   return out;
 }
 
-export async function buildJava({ blocks, items, recipes, langs, icon, kit, pages, OUT }) {
+export async function buildJava({ blocks, items, recipes, langs, icon, kits, pages, OUT }) {
   await rm(OUT, { recursive: true, force: true });
   const A = join(OUT, 'assets', NS);
   const D = join(OUT, 'data', NS);
@@ -128,7 +128,7 @@ export async function buildJava({ blocks, items, recipes, langs, icon, kit, page
     settings: SETTINGS, speeds: SPEEDS, stepTicks: STEP_TICKS, maxPart: MAX_PART, maxBox: MAX_BOX, linkRange: LINK_RANGE, biteDamage: BITE_DAMAGE,
     programs: PROGRAMS, never: patternRegex(NEVER), replaceable: patternRegex(REPLACEABLE), pages,
   });
-  await write(join(OUT, NS, 'kit.json'), kit);
+  await write(join(OUT, NS, 'kits.json'), kits);
   await write(join(OUT, NS, 'pose_fixtures.json'), poseFixtures());
 
   // Language files: Bedrock keys -> Java keys.

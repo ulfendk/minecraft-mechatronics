@@ -9,10 +9,10 @@ const ICONS = {
   hinge: 'textures/blocks/mechatronics/hinge_front', turntable: 'textures/blocks/mechatronics/turntable_front',
   linear_actuator: 'textures/blocks/mechatronics/linear_actuator_front', controller: 'textures/blocks/mechatronics/controller_top',
   sensor: 'textures/blocks/mechatronics/sensor_side_on', wrench: 'textures/items/mechatronics/wrench', linker: 'textures/items/mechatronics/linker',
-  remote: 'textures/items/mechatronics/remote', shark_kit: 'textures/items/mechatronics/shark_kit', rules: 'textures/items/mechatronics/handbook',
+  remote: 'textures/items/mechatronics/remote', kits: 'textures/items/mechatronics/shark_kit', rules: 'textures/items/mechatronics/handbook',
 };
 const BLOCK_PAGES = ['hinge', 'turntable', 'linear_actuator', 'controller', 'sensor'];
-const titleOf = (id) => ({ translate: BLOCK_PAGES.includes(id) ? `tile.${NS}:${id}.name` : id === 'rules' ? `${NS}.page_title.rules` : `item.${NS}:${id}.name` });
+const titleOf = (id) => ({ translate: BLOCK_PAGES.includes(id) ? `tile.${NS}:${id}.name` : id === 'rules' || id === 'kits' ? `${NS}.page_title.${id}` : `item.${NS}:${id}.name` });
 
 export function openHandbook(player) {
   const ids = Object.keys(PAGES);

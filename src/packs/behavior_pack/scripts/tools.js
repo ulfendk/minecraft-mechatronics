@@ -1,6 +1,6 @@
-// The wrench, linker, remote, shark kit and handbook, and right-clicking devices by hand.
+// The wrench, linker, remote, kits and handbook, and right-clicking devices by hand.
 import { GameMode, system } from '@minecraft/server';
-import { buildShark } from './kit.js';
+import { buildKit, kitById } from './kit.js';
 import { openHandbook } from './handbook.js';
 import { canLink, deviceAt, isActuator, linkRangeOk, setActive, trigger } from './devices.js';
 import { cycle, LINK_RANGE, MAX_BOX, SETTINGS } from './pose.js';
@@ -160,13 +160,14 @@ function use(player, item, block, face) {
     openHandbook(player);
     return true;
   }
-  if (id === `${NS}:shark_kit`) {
+  const kit = id?.endsWith('_kit') ? kitById(id.slice(NS.length + 1)) : undefined;
+  if (kit) {
     if (!block || face !== 'Up') return true;
     const base = { x: block.location.x, y: block.location.y + 1, z: block.location.z };
-    if (buildShark(block.dimension, base, cardinal(player.getRotation().y))) {
+    if (buildKit(block.dimension, kit, base, cardinal(player.getRotation().y))) {
       consume(player);
-      actionBar(player, `${NS}.kit.built`);
-    } else actionBar(player, `${NS}.kit.no_room`);
+      actionBar(player, `${NS}.kit.built.${kit.id}`);
+    } else actionBar(player, `${NS}.kit.no_room`, [kit.size]);
     return true;
   }
   return false;

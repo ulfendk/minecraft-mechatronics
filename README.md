@@ -14,7 +14,7 @@ A Minecraft **Bedrock Edition** add-on and **Java Edition** (Fabric) mod with bu
 - **Smooth on Java, stepped on Bedrock.** On Java parts glide as block displays; on Bedrock they move a few degrees or a fraction of a block at a time as real blocks. Both use the same rules and the same maths, and when a part stops it is real blocks again.
 - **Back exactly as built.** Every pose is worked out from the part as it was at rest, so returning to rest gives the build back block for block. At rest it is ordinary blocks: build on it and the new blocks move too.
 - Players and mobs **ride along** on moving parts. A part that **closes on someone bites** (Java: `/gamerule mechatronics:moving_parts_hurt false`, Bedrock: `/scriptevent mechatronics:bite off`).
-- **Shark Kit**: builds a ready-wired giant shark whose upper jaw is on a hinge, with a sensor under its tongue.
+- **Eight ready-made kits**, each built ready wired with one click on the ground: a **Shark** that snaps its jaw shut when you walk into its mouth, a castle **Drawbridge**, a **Swing Bridge** over a canal, a glass **Elevator**, a **Windmill**, a **Carousel** you can ride, a **Dragon** that flaps its wings when you come close, and a **Secret Vault** behind a bookcase.
 - **Safe for your world**: never moves bedrock, portals, spawners, blocks with contents (chests, signs, …), beds, doors or falling blocks, and stops when something is in the way. All motion can be turned off (Java: `/gamerule mechatronics:block_moving false`, Bedrock: `/scriptevent mechatronics:moving off`).
 - A Mechatronics Handbook for every player. English and Danish.
 
@@ -26,6 +26,9 @@ A Minecraft **Bedrock Edition** add-on and **Java Edition** (Fabric) mod with bu
 | **Wrench** | Right-click a device to change its current setting; sneak + right-click for the next setting. |
 | **Linker** | Right-click a controller or sensor, then the devices it should control. Right-click two corners and then an actuator to give it a box. Sneak + right-click an actuator to clear its box. |
 | **Remote** | Sneak + right-click a controller to link it, then use it anywhere nearby. |
+| **Kits** | Right-click the ground: the kit is built in front of you, facing away from you. |
+
+The website has a step-by-step guide to [building your own on Bedrock](https://ulfendk.github.io/minecraft-mechatronics/#bedrock-building).
 
 ## Install
 1. Download `Mechatronics.mcaddon` from the [latest release](https://github.com/ulfendk/minecraft-mechatronics/releases/latest).
@@ -40,21 +43,21 @@ Requires Minecraft Bedrock 1.21.90 or newer.
 3. Put both in your `mods` folder.
 
 ## Development
-Everything is generated from code: textures, block models, the shark and the rules both editions follow.
+Everything is generated from code: textures, block models, the kits and the rules both editions follow.
 
 ```sh
 npm ci
 npm run build      # writes build/behavior_pack, build/resource_pack and java/src/generated/resources
 npm run validate   # static checks of the packs and the Java resources
-npm test           # unit tests (pose maths, specs, the shark)
-npm run preview    # renders every block and the shark to build/preview/*.png
+npm test           # unit tests (pose maths, specs, the kits)
+npm run preview    # renders every block and every kit to build/preview/*.png
 npm run package    # dist/*.mcaddon and *.mcpack
 npm run site       # the website, in build/site/
-npm run test:server  # loads the packs in a Bedrock Dedicated Server and runs the selftest (needs Docker)
+npm run test:server  # loads the packs in a Bedrock Dedicated Server and runs the selftest, every kit included (needs Docker)
 
 cd java                       # Java edition (needs JDK 25; run `npm run build` first)
 ./gradlew build               # the Fabric mod jar in java/build/libs
-./gradlew runGameTest         # server-side game tests: hinge, actuator, blocking, sensor, shark, JS/Java parity
+./gradlew runGameTest         # server-side game tests: hinge, actuator, blocking, sensor, every kit, JS/Java parity
 ./gradlew runClientGameTest   # starts a client and screenshots the shark
 ./gradlew runClient           # play it
 ```
@@ -66,7 +69,7 @@ How motion works: when an actuator leaves rest it stores its part as offsets fro
 | `src/lib/pose.mjs` | The shared rules: settings, speeds, layouts, steps, programs |
 | `src/blocks.mjs`, `src/items.mjs` | Blocks (with painted textures) and items, recipes |
 | `src/movable.mjs` | Which blocks a part may take along and move into |
-| `src/kit.mjs` | The Shark Kit |
+| `src/kits/` | The kits: one file each, plus `index.mjs` (the data both editions build them from) |
 | `src/lang.mjs`, `src/i18n.mjs` | In-game texts and website texts, English and Danish |
 | `src/packs/behavior_pack/scripts/` | The Bedrock scripts (devices, motion, tools, kit, handbook, selftest) |
 | `tools/` | Build, validation, voxel renderer and previews, packaging, website, server test, Java resources |

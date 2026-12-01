@@ -28,10 +28,10 @@ public class MechatronicsClientGameTest implements FabricClientGameTest {
 			context.waitTicks(40);
 			String[] keys = new String[2];
 			server.runOnServer(s -> {
-				Kit.Built b = Kit.build(s.overworld(), new BlockPos(0, -60, 8), Direction.SOUTH);
+				var b = Kit.build(s.overworld(), "shark", new BlockPos(0, -60, 8), Direction.SOUTH);
 				if (b == null) throw new AssertionError("No room for the shark");
-				keys[0] = b.hinge();
-				keys[1] = b.controller();
+				keys[0] = b.get("jaw");
+				keys[1] = b.get("controller");
 			});
 			// Stand in front of the mouth, a little to the side, looking at the shark.
 			server.runCommand("tp @a -9 -56 -4 -35 15");

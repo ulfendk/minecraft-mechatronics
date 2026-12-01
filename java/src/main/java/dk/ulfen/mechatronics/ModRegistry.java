@@ -12,9 +12,10 @@ import dk.ulfen.mechatronics.block.DeviceBlock;
 import dk.ulfen.mechatronics.block.RodBlock;
 import dk.ulfen.mechatronics.block.SensorBlock;
 import dk.ulfen.mechatronics.block.ToothBlock;
+import dk.ulfen.mechatronics.device.Kit;
 import dk.ulfen.mechatronics.device.Rules;
 import dk.ulfen.mechatronics.item.HandbookItem;
-import dk.ulfen.mechatronics.item.SharkKitItem;
+import dk.ulfen.mechatronics.item.KitItem;
 import dk.ulfen.mechatronics.item.ToolItem;
 import net.fabricmc.fabric.api.creativetab.v1.FabricCreativeModeTab;
 import net.fabricmc.fabric.api.gamerule.v1.GameRuleBuilder;
@@ -47,7 +48,9 @@ public final class ModRegistry {
 	private static final List<Item> TAB = new java.util.ArrayList<>();
 
 	public static Block HINGE, TURNTABLE, LINEAR_ACTUATOR, CONTROLLER, SENSOR, ROD, SHARK_TOOTH, STEEL_PLATE, HAZARD_PLATE;
-	public static Item WRENCH, LINKER, REMOTE, HANDBOOK, SHARK_KIT;
+	public static Item WRENCH, LINKER, REMOTE, HANDBOOK;
+	/** One item per kit, by kit id. */
+	public static final Map<String, Item> KITS = new java.util.LinkedHashMap<>();
 	public static GameRule<Boolean> MOVING_RULE, BITE_RULE;
 
 	private ModRegistry() {}
@@ -76,8 +79,12 @@ public final class ModRegistry {
 		LINKER = tool("linker", p -> new ToolItem(p, ToolItem.Kind.LINKER));
 		REMOTE = tool("remote", p -> new ToolItem(p, ToolItem.Kind.REMOTE));
 		HANDBOOK = item("handbook", HandbookItem::new, new Item.Properties().stacksTo(1));
-		SHARK_KIT = item("shark_kit", SharkKitItem::new, new Item.Properties().stacksTo(1));
-		TAB.addAll(List.of(WRENCH, LINKER, REMOTE, HANDBOOK, SHARK_KIT));
+		TAB.addAll(List.of(WRENCH, LINKER, REMOTE, HANDBOOK));
+		for (String kit : Kit.all().keySet()) {
+			Item i = item(kit + "_kit", p -> new KitItem(p, kit), new Item.Properties().stacksTo(1));
+			KITS.put(kit, i);
+			TAB.add(i);
+		}
 
 		CreativeModeTab tab = FabricCreativeModeTab.builder()
 			.title(Component.translatable("itemGroup.mechatronics"))

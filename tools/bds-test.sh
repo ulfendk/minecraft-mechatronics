@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Smoke test: load the packs into a Bedrock Dedicated Server (Docker), summon
-# the selftest scenario (hinge, actuator, shark kit) and fail if the content log reports errors.
+# the selftest scenario (hinge, actuator, every kit) and fail if the content log reports errors.
 # Usage: tools/bds-test.sh   (run `npm run build` first)
 set -euo pipefail
 
@@ -51,10 +51,10 @@ until docker logs "$NAME" 2>&1 | grep -q "Server started"; do
 done
 
 send() { docker exec -u 0 "$NAME" send-command "$@"; }
-send tickingarea add circle 0 0 0 4 mechatronics_test true
+send tickingarea add -72 0 -72 72 0 40 mechatronics_test true
 sleep 8
 send scriptevent mechatronics:selftest
-sleep 12
+sleep 30
 
 LOG=$(docker logs "$NAME" 2>&1)
 echo "$LOG" | grep -iE "mechatronics|error|warn|\[Scripting\]" | grep -vE "send-command|^\s*$" | tail -100 || true

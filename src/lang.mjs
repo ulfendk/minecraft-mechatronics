@@ -3,13 +3,15 @@ import { NS } from './lib/constants.mjs';
 import { SETTINGS } from './lib/pose.mjs';
 import { blocks } from './blocks.mjs';
 import { items } from './items.mjs';
+import { KITS } from './kits/index.mjs';
 
 export const LOCALES = ['en_US', 'da_DK'];
 
 const NAMES_DA = {
   hinge: 'Hængsel', turntable: 'Drejeskive', linear_actuator: 'Lineær aktuator', controller: 'Styreenhed', sensor: 'Sensor',
   actuator_rod: 'Aktuatorstang', shark_tooth: 'Hajtand', steel_plate: 'Stålplade', hazard_plate: 'Advarselsplade',
-  wrench: 'Skruenøgle', linker: 'Forbinder', remote: 'Fjernbetjening', handbook: 'Mekatronik-håndbog', shark_kit: 'Hajsæt',
+  wrench: 'Skruenøgle', linker: 'Forbinder', remote: 'Fjernbetjening', handbook: 'Mekatronik-håndbog',
+  ...Object.fromEntries(KITS.map((k) => [`${k.id}_kit`, k.name[1]])),
 };
 
 /** Setting names and value texts: [English, Danish]. */
@@ -59,8 +61,8 @@ const UI = {
   [`${NS}.remote.bound`]: ['Remote linked to this controller', 'Fjernbetjeningen er forbundet til denne styreenhed'],
   [`${NS}.remote.unbound`]: ['Not linked yet: sneak + right-click a controller with the remote', 'Ikke forbundet endnu: snig + højreklik på en styreenhed med fjernbetjeningen'],
   [`${NS}.remote.gone`]: ['The linked controller is gone or out of reach', 'Den forbundne styreenhed er væk eller uden for rækkevidde'],
-  [`${NS}.kit.no_room`]: ['Not enough room for the shark here (it needs 11 x 11 x 25 blocks)', 'Ikke plads nok til hajen her (den skal bruge 11 x 11 x 25 blokke)'],
-  [`${NS}.kit.built`]: ['Walk into its mouth... if you dare!', 'Gå ind i gabet... hvis du tør!'],
+  [`${NS}.kit.no_room`]: ['Not enough room here: this kit needs %s blocks of free space', 'Ikke plads nok her: dette sæt skal bruge %s blokke fri plads'],
+  ...Object.fromEntries(KITS.map((k) => [`${NS}.kit.built.${k.id}`, k.built])),
   [`${NS}.moving.on`]: ['Mechatronic devices can move blocks', 'Mekatroniske enheder kan flytte blokke'],
   [`${NS}.moving.off`]: ['Mechatronic devices can no longer move blocks', 'Mekatroniske enheder kan ikke længere flytte blokke'],
   [`${NS}.bite.on`]: ['Moving parts hurt whoever they close on', 'Bevægelige dele gør skade på dem, de lukker sig om'],
@@ -108,9 +110,9 @@ export const PAGES = {
     'Sneak + right-click a controller to link the remote to it. Then use the remote anywhere nearby to start the controller.',
     'Snig + højreklik på en styreenhed for at forbinde fjernbetjeningen til den. Brug derefter fjernbetjeningen hvor som helst i nærheden til at starte styreenheden.',
   ],
-  shark_kit: [
-    'Right-click the ground to build a giant shark, ready wired: a hinge swings its upper jaw, and a sensor under its tongue makes it snap shut when someone walks in. Change it with the wrench and linker like anything else.',
-    'Højreklik på jorden for at bygge en kæmpehaj, der er klar til brug: et hængsel svinger dens overkæbe, og en sensor under tungen får den til at smække i, når nogen går ind. Ændr den med skruenøglen og forbinderen som alt andet.',
+  kits: [
+    ['Right-click the ground with a kit to build it in front of you, ready wired. Everything in a kit is ordinary blocks and the same devices you can craft, so change it with the wrench and linker like anything else.', ...KITS.map((k) => `${k.name[0]}: ${k.page[0]}`)].join('\n\n'),
+    ['Højreklik på jorden med et sæt for at bygge det foran dig, klar til brug. Alt i et sæt er almindelige blokke og de samme enheder, du kan lave, så du kan ændre det med skruenøglen og forbinderen som alt andet.', ...KITS.map((k) => `${k.name[1]}: ${k.page[1]}`)].join('\n\n'),
   ],
   rules: [
     'Moving parts never take bedrock, portals, spawners, beds, doors or blocks with contents (chests, signs and the like). A part that would run into a block stops. When a part is back at rest it is ordinary blocks again: build on it and it moves the new blocks next time.\n\nServers: /scriptevent mechatronics:moving off (Bedrock) or /gamerule mechatronics:block_moving false (Java) stops all motion; ...:bite off or the gamerule mechatronics:moving_parts_hurt turns off damage.',
@@ -126,6 +128,7 @@ export const pageParagraphs = () => Object.fromEntries(Object.entries(PAGES).map
 
 export const PAGE_TITLES = {
   rules: ['Good to know', 'Godt at vide'],
+  kits: ['Kits', 'Byggesæt'],
 };
 
 export const blockName = (id, locale) => (locale === 'da_DK' ? NAMES_DA[id] : undefined) ?? [...blocks, ...items].find((b) => b.id === id)?.name ?? id;

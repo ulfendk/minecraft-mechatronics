@@ -1,6 +1,6 @@
 {
   "name": "mechatronics",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Mechatronics: a Minecraft Bedrock add-on and Java mod with hinges, turntables and linear actuators that move whatever you build, plus controllers, sensors and remotes to run them",
   "private": true,
   "type": "module",

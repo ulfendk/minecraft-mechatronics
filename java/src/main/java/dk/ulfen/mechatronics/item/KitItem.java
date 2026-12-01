@@ -9,10 +9,13 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.context.UseOnContext;
 
-/** Builds the shark (src/kit.mjs) on the ground in front of the player, its mouth towards them. */
-public class SharkKitItem extends Item {
-	public SharkKitItem(Properties props) {
+/** Builds a kit (src/kits/) on the ground in front of the player, facing away from them. */
+public class KitItem extends Item {
+	private final String kit;
+
+	public KitItem(Properties props, String kit) {
 		super(props);
+		this.kit = kit;
 	}
 
 	@Override
@@ -21,11 +24,11 @@ public class SharkKitItem extends Item {
 		if (!(ctx.getLevel() instanceof ServerLevel level)) return InteractionResult.SUCCESS;
 		Player player = ctx.getPlayer();
 		Direction forward = player != null ? player.getDirection() : Direction.SOUTH;
-		if (Kit.build(level, ctx.getClickedPos().above(), forward) == null) {
-			if (player != null) player.sendOverlayMessage(Component.translatable("mechatronics.kit.no_room"));
+		if (Kit.build(level, kit, ctx.getClickedPos().above(), forward) == null) {
+			if (player != null) player.sendOverlayMessage(Component.translatable("mechatronics.kit.no_room", Kit.size(kit)));
 			return InteractionResult.FAIL;
 		}
-		if (player != null) player.sendOverlayMessage(Component.translatable("mechatronics.kit.built"));
+		if (player != null) player.sendOverlayMessage(Component.translatable("mechatronics.kit.built." + kit));
 		ctx.getItemInHand().consume(1, player);
 		return InteractionResult.SUCCESS_SERVER;
 	}

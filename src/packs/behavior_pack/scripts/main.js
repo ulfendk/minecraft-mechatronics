@@ -15,7 +15,13 @@ world.afterEvents.worldLoad.subscribe(() => {
 
 system.afterEvents.scriptEventReceive.subscribe((event) => {
   const on = event.message.trim() !== 'off';
-  if (event.id === `${NS}:selftest`) selfTest();
+  if (event.id === `${NS}:selftest`) {
+    try {
+      selfTest(event.message.trim());
+    } catch (e) {
+      console.error(`[Mechatronics] selftest FAIL: ${e} ${e?.stack ?? ''}`);
+    }
+  }
   else if (event.id === `${NS}:moving`) {
     setRule('moving', on);
     world.sendMessage({ translate: `${NS}.moving.${on ? 'on' : 'off'}` });

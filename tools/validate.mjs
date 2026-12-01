@@ -111,7 +111,7 @@ for (const f of await files(join(A, 'items'), '.json')) {
   const m = (await json(f)).model.model;
   if (!(await modelExists(m))) err(`${f}: missing model ${m}`);
 }
-for (const f of ['rules.json', 'kit.json', 'pose_fixtures.json']) if (!(await exists(join(JAVA, NS, f)))) err(`Java: missing ${NS}/${f}`);
+for (const f of ['rules.json', 'kits.json', 'pose_fixtures.json']) if (!(await exists(join(JAVA, NS, f)))) err(`Java: missing ${NS}/${f}`);
 
 if (errors.length) {
   console.error(errors.map((e) => `✗ ${e}`).join('\n'));

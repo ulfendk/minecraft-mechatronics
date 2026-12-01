@@ -222,16 +222,16 @@ public class MechatronicsGameTests {
 	@GameTest(structure = S, maxTicks = 200)
 	public void sharkBites(GameTestHelper helper) {
 		ServerLevel level = helper.getLevel();
-		Kit.Built shark = Kit.build(level, helper.absolutePos(new BlockPos(20, 1, 6)), Direction.SOUTH);
+		var shark = Kit.build(level, "shark", helper.absolutePos(new BlockPos(20, 1, 6)), Direction.SOUTH);
 		if (shark == null) {
 			helper.fail("No room for the shark");
 			return;
 		}
 		DeviceData data = DeviceData.of(level.getServer());
-		Device hinge = data.get(shark.hinge());
+		Device hinge = data.get(shark.get("jaw"));
 		helper.runAfterDelay(30, () -> {
 			if (hinge.pose != 45) helper.fail("Jaw not open (" + hinge.pose + ")");
-			Devices.trigger(shark.controller(), data.get(shark.controller()), null);
+			Devices.trigger(shark.get("controller"), data.get(shark.get("controller")), null);
 		});
 		helper.runAfterDelay(44, () -> {
 			if (hinge.pose != 0) helper.fail("Jaw did not snap shut (" + hinge.pose + ")");
@@ -241,5 +241,119 @@ public class MechatronicsGameTests {
 			if (hinge.loose) helper.fail("Jaw still block displays");
 			helper.succeed();
 		});
+	}
+
+	@GameTest(structure = S, maxTicks = 300)
+	public void drawbridgeKit(GameTestHelper helper) {
+		kitCycles(helper, "drawbridge");
+	}
+
+	@GameTest(structure = S, maxTicks = 300)
+	public void swingBridgeKit(GameTestHelper helper) {
+		kitCycles(helper, "swing_bridge");
+	}
+
+	@GameTest(structure = S, maxTicks = 300)
+	public void elevatorKit(GameTestHelper helper) {
+		kitCycles(helper, "elevator");
+	}
+
+	@GameTest(structure = S, maxTicks = 300)
+	public void windmillKit(GameTestHelper helper) {
+		kitCycles(helper, "windmill");
+	}
+
+	@GameTest(structure = S, maxTicks = 300)
+	public void carouselKit(GameTestHelper helper) {
+		kitCycles(helper, "carousel");
+	}
+
+	@GameTest(structure = S, maxTicks = 300)
+	public void dragonKit(GameTestHelper helper) {
+		kitCycles(helper, "dragon");
+	}
+
+	@GameTest(structure = S, maxTicks = 300)
+	public void vaultKit(GameTestHelper helper) {
+		kitCycles(helper, "vault");
+	}
+
+	/**
+	 * Builds a kit high up in the test area, starts it (its first controller, or it starts by itself),
+	 * checks every actuator gets where it should, starts it again and checks everything is back at rest
+	 * exactly as built. The same as the kit part of the Bedrock selftest.
+	 */
+	private static void kitCycles(GameTestHelper helper, String id) {
+		ServerLevel level = helper.getLevel();
+		JsonObject kit = Kit.get(id);
+		BlockPos base = helper.absolutePos(new BlockPos(20, 6, 6));
+		var keys = Kit.build(level, id, base, Direction.SOUTH);
+		if (keys == null) {
+			helper.fail("No room for the " + id + " kit");
+			return;
+		}
+		DeviceData data = DeviceData.of(level.getServer());
+		List<JsonObject> actuators = new ArrayList<>();
+		JsonObject controller = null;
+		boolean selfStarting = false;
+		for (JsonElement e : kit.getAsJsonArray("devices")) {
+			JsonObject d = e.getAsJsonObject();
+			if (Device.ACTUATORS.contains(d.get("kind").getAsString())) actuators.add(d);
+			else if (d.get("kind").getAsString().equals("controller") && controller == null) controller = d;
+			if (d.get("active").getAsBoolean()) selfStarting = true;
+		}
+		java.util.Map<String, List<BlockState>> before = new java.util.HashMap<>();
+		for (JsonObject d : actuators) before.put(d.get("name").getAsString(), snapshot(level, base, d));
+		java.util.Map<String, Double> most = new java.util.HashMap<>();
+		boolean flaps = controller != null && controller.getAsJsonObject("setup").get("program").getAsString().equals("bite3");
+		JsonObject ctrl = controller;
+		Runnable start = () -> {
+			if (ctrl != null) Devices.trigger(keys.get(ctrl.get("name").getAsString()), data.get(keys.get(ctrl.get("name").getAsString())), null);
+		};
+		for (int t = 1; t < 240; t++) helper.runAfterDelay(t, () -> {
+			for (JsonObject d : actuators) most.merge(d.get("name").getAsString(), data.get(keys.get(d.get("name").getAsString())).pose, Math::max);
+		});
+		if (!selfStarting) helper.runAfterDelay(10, start);
+		boolean self = selfStarting;
+		helper.runAfterDelay(110, () -> {
+			for (JsonObject d : actuators) {
+				Device dev = data.get(keys.get(d.get("name").getAsString()));
+				if (flaps) continue;
+				if (Pose.spin(dev)) {
+					if (!dev.active || dev.pose == 0) helper.fail(id + " " + d.get("name").getAsString() + " not turning (" + dev.pose + ")");
+				} else {
+					int want = d.getAsJsonObject("setup").get(d.get("kind").getAsString().equals("linear_actuator") ? "distance" : "angle").getAsInt();
+					if (dev.pose != want) helper.fail(id + " " + d.get("name").getAsString() + " at " + dev.pose + ", not " + want + (dev.stuck ? " (stuck)" : ""));
+				}
+			}
+			if (self) for (JsonObject d : actuators) Devices.setActive(level.getServer(), data.get(keys.get(d.get("name").getAsString())), false);
+			else if (!flaps) start.run();
+		});
+		helper.runAfterDelay(240, () -> {
+			for (JsonObject d : actuators) {
+				String name = d.get("name").getAsString();
+				Device dev = data.get(keys.get(name));
+				if (most.getOrDefault(name, 0.0) <= 0) helper.fail(id + " " + name + " never moved");
+				if (Pose.spin(dev)) {
+					if (dev.active || dev.pose % 90 != 0) helper.fail(id + " " + name + " did not stop on a quarter turn (" + dev.pose + ")");
+				} else if (dev.pose != 0) helper.fail(id + " " + name + " not back at rest (" + dev.pose + ")");
+				if (dev.loose) helper.fail(id + " " + name + " still block displays");
+				if (dev.pose == 0 && !snapshot(level, base, d).equals(before.get(name))) helper.fail(id + " " + name + " not back exactly as built");
+			}
+			helper.succeed();
+		});
+	}
+
+	private static List<BlockState> snapshot(ServerLevel level, BlockPos base, JsonObject d) {
+		JsonArray box = d.getAsJsonArray("box");
+		JsonArray lo = box.get(0).getAsJsonArray(), hi = box.get(1).getAsJsonArray();
+		List<BlockState> out = new ArrayList<>();
+		for (int y = lo.get(1).getAsInt(); y <= hi.get(1).getAsInt(); y++)
+			for (int z = lo.get(2).getAsInt(); z <= hi.get(2).getAsInt(); z++)
+				for (int x = lo.get(0).getAsInt(); x <= hi.get(0).getAsInt(); x++) {
+					BlockState s = level.getBlockState(Kit.at(base, Direction.SOUTH, x, y, z));
+					out.add(s.getFluidState().isEmpty() ? s : net.minecraft.world.level.block.Blocks.WATER.defaultBlockState());
+				}
+		return out;
 	}
 }

@@ -1,9 +1,10 @@
 // Items: the wrench (settings), the linker (links and boxes), the remote, the handbook and
-// the shark kit. Recipes for items and blocks are written in Bedrock format here;
+// the kits (src/kits/). Recipes for items and blocks are written in Bedrock format here;
 // tools/java.mjs converts them.
 import { NS } from './lib/constants.mjs';
 import { pixelIcon } from './lib/texture.mjs';
 import { blocks } from './blocks.mjs';
+import { KITS } from './kits/index.mjs';
 
 const WRENCH = pixelIcon([
   '..........ss....',
@@ -81,32 +82,12 @@ const HANDBOOK = pixelIcon([
   '................',
 ], { k: '#1b1c1d', b: '#256aa0', o: '#e8731c', w: '#f4ecd8' });
 
-const SHARK_KIT = pixelIcon([
-  '................',
-  '.......g........',
-  '......gg........',
-  '.....ggg........',
-  '...gggggggggg...',
-  '..ggggggggggggg.',
-  '.ggggkgggggggg..',
-  '.gggggggggggg...',
-  '.gwwwwww........',
-  '..t.t.t.........',
-  '..t.t.t.........',
-  '.wwwwwwww.......',
-  '..wwwwwwwwww....',
-  '...wwwwwwww.....',
-  '................',
-  '................',
-], { g: '#5f7a8f', k: '#111111', w: '#e9eef2', t: '#fffdf2' });
-
 export const items = [
   { id: 'wrench', name: 'Wrench', icon: WRENCH, stack: 1, recipe: { pattern: ['I I', ' I ', ' I '], key: { I: 'iron_ingot' } } },
   { id: 'linker', name: 'Linker', icon: LINKER, stack: 1, recipe: { pattern: ['R', 'I', 'S'], key: { R: 'redstone', I: 'iron_ingot', S: 'stick' } } },
   { id: 'remote', name: 'Remote', icon: REMOTE, stack: 1, recipe: { pattern: ['T', 'R', 'I'], key: { T: 'redstone_torch', R: 'redstone', I: 'iron_ingot' } } },
   { id: 'handbook', name: 'Mechatronics Handbook', icon: HANDBOOK, stack: 1, shapeless: ['book', 'redstone'] },
-  { id: 'shark_kit', name: 'Shark Kit', icon: SHARK_KIT, stack: 1,
-    recipe: { pattern: ['BBB', 'HCS', 'BBB'], key: { B: 'bone_block', H: `${NS}:hinge`, C: `${NS}:controller`, S: `${NS}:sensor` } } },
+  ...KITS.map((k) => ({ id: `${k.id}_kit`, name: k.name[0], icon: k.icon, stack: 1, recipe: k.recipe, kit: k.id })),
 ];
 
 export function buildItem(item) {
