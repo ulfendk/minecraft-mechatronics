@@ -3,7 +3,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { build } from './build.mjs';
 import { sheet } from './render.mjs';
-import { blockVoxels, kitVoxels, renderVoxels } from './scene.mjs';
+import { blockVoxels, helmetVoxels, kitVoxels, renderVoxels } from './scene.mjs';
 import { KITS } from '../src/kits/index.mjs';
 
 const OUT = 'build/preview';
@@ -15,6 +15,8 @@ for (const b of blocks) {
   await writeFile(join(OUT, `${b.id}.png`), png);
   thumbs.push(png);
 }
+thumbs.push(renderVoxels(helmetVoxels(), { size: 256, yaw: -30, pitch: 20 }));
+await writeFile(join(OUT, 'muncher_helmet.png'), thumbs[thumbs.length - 1]);
 await writeFile(join(OUT, 'sheet.png'), sheet(thumbs, { cols: 5 }));
 const all = [];
 for (const kit of KITS) {

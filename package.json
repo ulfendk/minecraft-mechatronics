@@ -1,6 +1,6 @@
 {
   "name": "mechatronics",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Mechatronics: a Minecraft Bedrock add-on and Java mod with hinges, turntables and linear actuators that move whatever you build, plus controllers, sensors and remotes to run them",
   "private": true,
   "type": "module",
@@ -9,7 +9,7 @@
     "validate": "node tools/validate.mjs",
     "package": "node tools/package.mjs",
     "preview": "node tools/preview.mjs",
-    "test": "node --test test/pose.test.mjs test/specs.test.mjs",
+    "test": "node --test test/pose.test.mjs test/specs.test.mjs test/muncher.test.mjs",
     "all": "npm run build && npm run validate && npm test && npm run package",
     "site": "node tools/site.mjs",
     "test:server": "tools/bds-test.sh"

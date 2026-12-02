@@ -5,6 +5,7 @@ import { blocks, blockTextures, TOOTH_BOXES } from '../src/blocks.mjs';
 import { kitBlocks, kitDevice } from '../src/kits/index.mjs';
 import { ACTUATORS, DIRS, layout, quarterTurns, rotateDir } from '../src/lib/pose.mjs';
 import { paint, shade, grain } from '../src/lib/texture.mjs';
+import { muncherLayer } from '../src/lib/armor.mjs';
 
 const deg = Math.PI / 180;
 const decode = (buf) => PNG.sync.read(buf);
@@ -52,6 +53,7 @@ function faces(id, facing) {
   const bare = id.replace(/^.*:/, '');
   const b = blocks.find((x) => x.id === bare && id.startsWith('mechatronics:'));
   const all = (t) => ({ north: t, south: t, east: t, west: t, up: t, down: t });
+  if (id === 'mechatronics:muncher_helmet') return { north: 'helmet_front', south: 'helmet_back', east: 'helmet_left', west: 'helmet_right', up: 'helmet_top', down: 'helmet_top' };
   if (!b) return all(bare);
   if (b.kind === 'actuator') {
     const f = all(b.tex.side);
@@ -225,6 +227,23 @@ export function kitVoxels(kit, at = {}, { ground = true } = {}) {
         for (let y = low; y <= -1; y++) if (!cells.has(key(x, y, z))) cells.set(key(x, y, z), { x, y, z, id: y === -1 ? 'grass_block' : 'dirt' });
   }
   return [...cells.values()].map((v) => ({ ...v, id: v.id.includes(':') ? v.id : `minecraft:${v.id}` }));
+}
+
+/** The Muncher Helmet as a head-sized cube, painted with the faces of its armour texture. */
+export function helmetVoxels() {
+  const layer = PNG.sync.read(muncherLayer());
+  const crop = (x0, y0) => PNG.sync.write((() => {
+    const out = new PNG({ width: 16, height: 16 });
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      const s = ((y0 + (y >> 1)) * 64 + x0 + (x >> 1)) * 4;
+      out.data.set(layer.data.subarray(s, s + 4), (y * 16 + x) * 4);
+    }
+    return out;
+  })());
+  for (const [name, x, y] of [['helmet_top', 8, 0], ['helmet_right', 0, 8], ['helmet_front', 8, 8], ['helmet_left', 16, 8], ['helmet_back', 24, 8]]) {
+    cache.set(name, decode(crop(x, y)));
+  }
+  return [{ x: 0, y: 0, z: 0, id: 'mechatronics:muncher_helmet', facing: 'north' }];
 }
 
 /** A single block, front towards the viewer. */

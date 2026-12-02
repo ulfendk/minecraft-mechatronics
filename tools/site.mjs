@@ -5,7 +5,7 @@ import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { PNG } from 'pngjs';
 import { build } from './build.mjs';
-import { blockVoxels, kitVoxels, renderVoxels } from './scene.mjs';
+import { blockVoxels, helmetVoxels, kitVoxels, renderVoxels } from './scene.mjs';
 import { KITS } from '../src/kits/index.mjs';
 import { items } from '../src/items.mjs';
 import { LANGUAGES, STRINGS } from '../src/i18n.mjs';
@@ -40,6 +40,7 @@ for (const kit of KITS) {
     await writeFile(join(OUT, 'img', 'kits', `${kit.id}_${i}.png`), renderVoxels(kitVoxels(kit, view.at), { size: 480, yaw: kit.site.yaw, pitch: kit.site.pitch ?? 24 }));
   }
 }
+await writeFile(join(OUT, 'img', 'muncher_helmet.png'), renderVoxels(helmetVoxels(), { size: 320, yaw: -30, pitch: 20 }));
 // The shark's first view keeps its old address (the README shows it).
 await mkdir(join(OUT, 'img', 'shark'), { recursive: true });
 await copyFile(join(OUT, 'img', 'kits', 'shark_0.png'), join(OUT, 'img', 'shark', '45.png'));
@@ -150,6 +151,12 @@ h2 { font-size: 2rem; margin: 0 0 8px; }
 .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; padding: 0; list-style: none; counter-reset: s; }
 .steps li { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 16px 16px 56px; position: relative; }
 .steps li::before { counter-increment: s; content: counter(s); position: absolute; left: 16px; top: 14px; width: 28px; height: 28px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; font-weight: 700; }
+.helmet { display: grid; grid-template-columns: minmax(0, 260px) 1fr; gap: 24px; align-items: start; }
+.helmet > img { width: 100%; height: auto; background: linear-gradient(180deg, #2b2f33 0, #4c535a 100%); border-radius: 14px; }
+.levels { border-collapse: collapse; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; width: 100%; max-width: 520px; }
+.levels th, .levels td { padding: 8px 14px; text-align: left; border-bottom: 1px solid var(--line); }
+.levels td:first-child { font-weight: 700; color: var(--accent); width: 7em; }
+@media (max-width: 640px) { .helmet { grid-template-columns: 1fr; } .helmet > img { max-width: 220px; } }
 .steps.wide { grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); }
 .note { color: var(--muted); font-size: .92rem; }
 h3.edition { margin: 18px 0 10px; font: 700 1.15rem/1.2 system-ui, -apple-system, "Segoe UI", sans-serif; }
@@ -216,7 +223,7 @@ footer { margin-top: 56px; padding: 28px 0 40px; border-top: 1px solid var(--lin
   </div>
 </header>
 <main class="wrap">
-  <nav class="pagenav">${Object.entries({ install: 'install', kits: 'kits', build: 'bedrock-building', blocks: 'blocks' }).map(([k, id]) => `<a href="#${id}">${esc(t.nav[k])}</a>`).join('')}</nav>
+  <nav class="pagenav">${Object.entries({ install: 'install', kits: 'kits', build: 'bedrock-building', helmet: 'helmet', blocks: 'blocks' }).map(([k, id]) => `<a href="#${id}">${esc(t.nav[k])}</a>`).join('')}</nav>
   <section id="install">
     <h2>${esc(t.install)}</h2>
     <h3 class="edition">${esc(t.bedrockTitle)}</h3>
@@ -268,6 +275,23 @@ ${t.tips.map((tip) => `          <li>${tip}</li>`).join('\n')}
       </div>
     </div>
     <p class="note">${esc(t.javaNote)}</p>
+  </section>
+
+  <section id="helmet">
+    <h2>${esc(t.helmetTitle)}</h2>
+    <div class="helmet">
+      <img src="${up}img/muncher_helmet.png" alt="" width="320" height="320" loading="lazy">
+      <div>
+        <p class="lede">${esc(t.helmetLede)}</p>
+        <table class="levels">
+          <thead><tr><th>${esc(t.helmetLevels[0][0])}</th><th>${esc(t.helmetLevels[0][1])}</th></tr></thead>
+          <tbody>
+${t.helmetLevels.slice(1).map(([n, what]) => `            <tr><td>${esc(n)}</td><td>${esc(what)}</td></tr>`).join('\n')}
+          </tbody>
+        </table>
+        <p class="note">${t.helmetNote}</p>
+      </div>
+    </div>
   </section>
 
   <section id="blocks">

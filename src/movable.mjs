@@ -3,8 +3,8 @@
 // on both editions (Bedrock-only and Java-only names are both listed where they differ).
 // On Java, blocks with a block entity (chests, signs, ...) are never moved either.
 
-/** Never part of a moving part: they stay where they are (and then block the motion). */
-export const NEVER = [
+/** Special blocks and blocks with contents or text: never moved, and never eaten by the Muncher Helmet. */
+export const KEEP = [
   'bedrock', 'barrier', 'structure_void', 'structure_block', 'jigsaw', 'light', 'light_block*',
   'command_block', 'chain_command_block', 'repeating_command_block',
   'end_portal', 'end_portal_frame', 'end_gateway', 'nether_portal', 'portal',
@@ -19,6 +19,11 @@ export const NEVER = [
   'daylight_detector', 'daylight_detector_inverted', 'comparator', 'powered_comparator', 'unpowered_comparator',
   'sculk_sensor', 'calibrated_sculk_sensor', 'sculk_shrieker', 'sculk_catalyst', 'end_crystal', 'respawn_anchor',
   'brushable_block', 'suspicious_sand', 'suspicious_gravel', 'creaking_heart', 'test_block', 'test_instance_block',
+];
+
+/** Never part of a moving part: they stay where they are (and then block the motion). */
+export const NEVER = [
+  ...KEEP,
   // Two-block things that fall apart when moved a block at a time.
   '*_bed', 'bed', '*_door', 'tall_grass', 'large_fern', 'sunflower', 'lilac', 'rose_bush', 'peony', 'pitcher_plant',
   'double_plant', 'tall_seagrass', 'small_dripleaf*', 'big_dripleaf_stem',

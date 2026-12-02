@@ -344,6 +344,46 @@ public class MechatronicsGameTests {
 		});
 	}
 
+	/** The Muncher Helmet eats the block you look at while you sneak, counts it, and levels you up. */
+	@GameTest(structure = S, maxTicks = 40)
+	public void helmetEats(GameTestHelper helper) {
+		var player = helper.makeMockServerPlayerInLevel();
+		BlockPos stand = helper.absolutePos(new BlockPos(2, 1, 4));
+		player.snapTo(stand.getX() + 0.5, stand.getY(), stand.getZ() + 0.5, 0F, 0F);
+		player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, net.minecraft.world.phys.Vec3.atCenterOf(helper.absolutePos(new BlockPos(2, 2, 2))));
+		player.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, new net.minecraft.world.item.ItemStack(ModRegistry.MUNCHER_HELMET));
+		player.setShiftKeyDown(true);
+		var muncher = dk.ulfen.mechatronics.device.MuncherData.of(helper.getLevel().getServer());
+		muncher.set(player.getUUID(), 0);
+		put(helper, 2, 2, 2, Blocks.STONE);
+		dk.ulfen.mechatronics.device.Muncher.tick(player, 2);
+		if (!is(helper, 2, 2, 2, Blocks.AIR)) {
+			var hit = player.pick(4.5, 1F, false);
+			helper.fail("Stone not eaten: wearing=" + dk.ulfen.mechatronics.device.Muncher.wearing(player) + " shift=" + player.isShiftKeyDown() + " mayBuild=" + player.mayBuild()
+				+ " spect=" + player.isSpectator() + " hit=" + hit.getType() + " at " + (hit instanceof net.minecraft.world.phys.BlockHitResult b ? b.getBlockPos() : null) + " stone at " + helper.absolutePos(new BlockPos(2, 2, 2))
+				+ " eye " + player.getEyePosition() + " rule=" + dk.ulfen.mechatronics.device.Muncher.allowed(helper.getLevel()) + " mayInteract=" + helper.getLevel().mayInteract(player, helper.absolutePos(new BlockPos(2, 2, 2))));
+		}
+		if (muncher.get(player.getUUID()) != 1) helper.fail("Count " + muncher.get(player.getUUID()) + ", not 1");
+		// Bedrock is never eaten.
+		put(helper, 2, 2, 2, Blocks.BEDROCK);
+		for (int t = 4; t <= 20; t += 2) dk.ulfen.mechatronics.device.Muncher.tick(player, t);
+		if (!is(helper, 2, 2, 2, Blocks.BEDROCK)) helper.fail("Bedrock eaten");
+		if (muncher.get(player.getUUID()) != 1) helper.fail("Bedrock counted");
+		// The 50th block reaches level 1: Haste.
+		muncher.set(player.getUUID(), 49);
+		put(helper, 2, 2, 2, Blocks.HAY_BLOCK);
+		for (int t = 22; t <= 34; t += 2) dk.ulfen.mechatronics.device.Muncher.tick(player, t);
+		if (!is(helper, 2, 2, 2, Blocks.AIR)) helper.fail("Hay not eaten");
+		if (muncher.get(player.getUUID()) != 50) helper.fail("Count " + muncher.get(player.getUUID()) + ", not 50");
+		if (!player.hasEffect(net.minecraft.world.effect.MobEffects.HASTE)) helper.fail("No Haste at level 1");
+		// Not sneaking: nothing is eaten.
+		player.setShiftKeyDown(false);
+		put(helper, 2, 2, 2, Blocks.STONE);
+		for (int t = 36; t <= 50; t += 2) dk.ulfen.mechatronics.device.Muncher.tick(player, t);
+		if (!is(helper, 2, 2, 2, Blocks.STONE)) helper.fail("Eaten without sneaking");
+		helper.succeed();
+	}
+
 	private static List<BlockState> snapshot(ServerLevel level, BlockPos base, JsonObject d) {
 		JsonArray box = d.getAsJsonArray("box");
 		JsonArray lo = box.get(0).getAsJsonArray(), hi = box.get(1).getAsJsonArray();

@@ -29,6 +29,12 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.equipment.ArmorMaterial;
+import net.minecraft.world.item.equipment.ArmorType;
+import net.minecraft.world.item.equipment.EquipmentAsset;
+import net.minecraft.world.item.equipment.EquipmentAssets;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -51,7 +57,14 @@ public final class ModRegistry {
 	public static Item WRENCH, LINKER, REMOTE, HANDBOOK;
 	/** One item per kit, by kit id. */
 	public static final Map<String, Item> KITS = new java.util.LinkedHashMap<>();
-	public static GameRule<Boolean> MOVING_RULE, BITE_RULE;
+	public static GameRule<Boolean> MOVING_RULE, BITE_RULE, HELMET_EATING;
+	public static Item MUNCHER_HELMET;
+
+	/** The Muncher Helmet: iron-helmet protection, its own look, repaired with steel plates. */
+	private static final ResourceKey<EquipmentAsset> MUNCHER_ASSET = ResourceKey.create(EquipmentAssets.ROOT_ID, Identifier.fromNamespaceAndPath("mechatronics", "muncher"));
+	private static final ArmorMaterial MUNCHER_MATERIAL = new ArmorMaterial(25,
+		Map.of(ArmorType.HELMET, 2, ArmorType.CHESTPLATE, 0, ArmorType.LEGGINGS, 0, ArmorType.BOOTS, 0), 9,
+		SoundEvents.ARMOR_EQUIP_IRON, 0.0F, 0.0F, TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath("mechatronics", "repairs_muncher_helmet")), MUNCHER_ASSET);
 
 	private ModRegistry() {}
 
@@ -63,6 +76,7 @@ public final class ModRegistry {
 		Rules.load();
 		MOVING_RULE = GameRuleBuilder.forBoolean(true).category(GameRuleCategory.MISC).buildAndRegister(id("block_moving"));
 		BITE_RULE = GameRuleBuilder.forBoolean(true).category(GameRuleCategory.MISC).buildAndRegister(id("moving_parts_hurt"));
+		HELMET_EATING = GameRuleBuilder.forBoolean(true).category(GameRuleCategory.MISC).buildAndRegister(id("helmet_eating"));
 
 		HINGE = block("hinge", ActuatorBlock::new, MapColor.COLOR_ORANGE, "hinge");
 		TURNTABLE = block("turntable", ActuatorBlock::new, MapColor.COLOR_BLUE, "turntable");
@@ -79,7 +93,8 @@ public final class ModRegistry {
 		LINKER = tool("linker", p -> new ToolItem(p, ToolItem.Kind.LINKER));
 		REMOTE = tool("remote", p -> new ToolItem(p, ToolItem.Kind.REMOTE));
 		HANDBOOK = item("handbook", HandbookItem::new, new Item.Properties().stacksTo(1));
-		TAB.addAll(List.of(WRENCH, LINKER, REMOTE, HANDBOOK));
+		MUNCHER_HELMET = item("muncher_helmet", Item::new, new Item.Properties().humanoidArmor(MUNCHER_MATERIAL, ArmorType.HELMET));
+		TAB.addAll(List.of(WRENCH, LINKER, REMOTE, HANDBOOK, MUNCHER_HELMET));
 		for (String kit : Kit.all().keySet()) {
 			Item i = item(kit + "_kit", p -> new KitItem(p, kit), new Item.Properties().stacksTo(1));
 			KITS.put(kit, i);

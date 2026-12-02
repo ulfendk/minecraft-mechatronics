@@ -6,7 +6,8 @@ import { dirname, join } from 'node:path';
 
 import { NS } from '../src/lib/constants.mjs';
 import { blockTextures, javaElements, ROD_BOXES, TOOTH_BOXES } from '../src/blocks.mjs';
-import { NEVER, patternRegex, REPLACEABLE } from '../src/movable.mjs';
+import { KEEP, NEVER, patternRegex, REPLACEABLE } from '../src/movable.mjs';
+import * as MUNCHER from '../src/lib/muncher.mjs';
 import { DIR_NAMES, layout, newDevice, quarterTurns, SETTINGS, sortPart, SPEEDS, STEP_TICKS, MAX_PART, MAX_BOX, LINK_RANGE, BITE_DAMAGE, PROGRAMS } from '../src/lib/pose.mjs';
 
 async function write(path, data) {
@@ -93,7 +94,7 @@ export function poseFixtures() {
   return out;
 }
 
-export async function buildJava({ blocks, items, recipes, langs, icon, kits, pages, OUT }) {
+export async function buildJava({ blocks, items, recipes, langs, icon, kits, helmetLayer, pages, OUT }) {
   await rm(OUT, { recursive: true, force: true });
   const A = join(OUT, 'assets', NS);
   const D = join(OUT, 'data', NS);
@@ -126,9 +127,13 @@ export async function buildJava({ blocks, items, recipes, langs, icon, kits, pag
   // Data the mod reads at startup.
   await write(join(OUT, NS, 'rules.json'), {
     settings: SETTINGS, speeds: SPEEDS, stepTicks: STEP_TICKS, maxPart: MAX_PART, maxBox: MAX_BOX, linkRange: LINK_RANGE, biteDamage: BITE_DAMAGE,
-    programs: PROGRAMS, never: patternRegex(NEVER), replaceable: patternRegex(REPLACEABLE), pages,
+    programs: PROGRAMS, never: patternRegex(NEVER), keep: patternRegex(KEEP), muncher: { reach: MUNCHER.REACH, levels: MUNCHER.LEVELS, food: MUNCHER.FOOD, xp: MUNCHER.XP }, replaceable: patternRegex(REPLACEABLE), pages,
   });
   await write(join(OUT, NS, 'kits.json'), kits);
+  // The Muncher Helmet as worn.
+  await write(join(A, 'textures', 'entity', 'equipment', 'humanoid', 'muncher.png'), helmetLayer);
+  await write(join(D, 'tags', 'item', 'repairs_muncher_helmet.json'), { values: [`${NS}:steel_plate`] });
+  await write(join(A, 'equipment', 'muncher.json'), { layers: { humanoid: [{ texture: `${NS}:muncher` }] } });
   await write(join(OUT, NS, 'pose_fixtures.json'), poseFixtures());
 
   // Language files: Bedrock keys -> Java keys.
@@ -141,6 +146,7 @@ export async function buildJava({ blocks, items, recipes, langs, icon, kits, pag
       else if (k.startsWith(`${NS}.`) || k.startsWith('itemGroup.')) out[k] = v;
     }
     out[`gamerule.${NS}.block_moving`] = locale === 'da_DK' ? 'Mekatroniske enheder kan flytte blokke' : 'Mechatronic devices can move blocks';
+    out[`gamerule.${NS}.helmet_eating`] = locale === 'da_DK' ? 'Grovæder-hjelmen kan spise blokke' : 'The Muncher Helmet can eat blocks';
     out[`gamerule.${NS}.moving_parts_hurt`] = locale === 'da_DK' ? 'Bevægelige dele gør skade' : 'Moving parts hurt';
     await write(join(A, 'lang', `${locale.toLowerCase()}.json`), out);
   }

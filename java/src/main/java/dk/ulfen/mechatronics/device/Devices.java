@@ -173,6 +173,7 @@ public final class Devices {
 		// Riders move every tick, following the displays.
 		for (var e : LIVE.entrySet()) moveRiders(server, e.getKey(), e.getValue());
 		if (tick % Rules.STEP_TICKS != 0) return;
+		Muncher.tick(server, (int) tick);
 		for (String key : new ArrayList<>(data.all().keySet())) {
 			Device d = data.get(key);
 			ServerLevel level = levelOf(server, key);

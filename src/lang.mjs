@@ -10,7 +10,7 @@ export const LOCALES = ['en_US', 'da_DK'];
 const NAMES_DA = {
   hinge: 'Hængsel', turntable: 'Drejeskive', linear_actuator: 'Lineær aktuator', controller: 'Styreenhed', sensor: 'Sensor',
   actuator_rod: 'Aktuatorstang', shark_tooth: 'Hajtand', steel_plate: 'Stålplade', hazard_plate: 'Advarselsplade',
-  wrench: 'Skruenøgle', linker: 'Forbinder', remote: 'Fjernbetjening', handbook: 'Mekatronik-håndbog',
+  wrench: 'Skruenøgle', linker: 'Forbinder', remote: 'Fjernbetjening', handbook: 'Mekatronik-håndbog', muncher_helmet: 'Grovæder-hjelm',
   ...Object.fromEntries(KITS.map((k) => [`${k.id}_kit`, k.name[1]])),
 };
 
@@ -63,6 +63,16 @@ const UI = {
   [`${NS}.remote.gone`]: ['The linked controller is gone or out of reach', 'Den forbundne styreenhed er væk eller uden for rækkevidde'],
   [`${NS}.kit.no_room`]: ['Not enough room here: this kit needs %s blocks of free space', 'Ikke plads nok her: dette sæt skal bruge %s blokke fri plads'],
   ...Object.fromEntries(KITS.map((k) => [`${NS}.kit.built.${k.id}`, k.built])),
+  [`${NS}.munch.status`]: ['Eaten: %s · level %s · %s to the next', 'Spist: %s · niveau %s · %s til næste'],
+  [`${NS}.munch.status_top`]: ['Eaten: %s · level %s, the top', 'Spist: %s · niveau %s, det højeste'],
+  [`${NS}.munch.level`]: ['Level %s!', 'Niveau %s!'],
+  [`${NS}.munch.level.1`]: ['Haste: you dig faster', 'Hast: du graver hurtigere'],
+  [`${NS}.munch.level.2`]: ['Speed: you run faster', 'Fart: du løber hurtigere'],
+  [`${NS}.munch.level.3`]: ['Strength, and even more Haste', 'Styrke og endnu mere hast'],
+  [`${NS}.munch.level.4`]: ['Two extra hearts', 'To ekstra hjerter'],
+  [`${NS}.munch.level.5`]: ['Iron skin, and two more hearts', 'Jernhud og to hjerter mere'],
+  [`${NS}.munch.on`]: ['The Muncher Helmet can eat blocks', 'Grovæder-hjelmen kan spise blokke'],
+  [`${NS}.munch.off`]: ['The Muncher Helmet can no longer eat blocks', 'Grovæder-hjelmen kan ikke længere spise blokke'],
   [`${NS}.moving.on`]: ['Mechatronic devices can move blocks', 'Mekatroniske enheder kan flytte blokke'],
   [`${NS}.moving.off`]: ['Mechatronic devices can no longer move blocks', 'Mekatroniske enheder kan ikke længere flytte blokke'],
   [`${NS}.bite.on`]: ['Moving parts hurt whoever they close on', 'Bevægelige dele gør skade på dem, de lukker sig om'],
@@ -113,6 +123,10 @@ export const PAGES = {
   kits: [
     ['Right-click the ground with a kit to build it in front of you, ready wired. Everything in a kit is ordinary blocks and the same devices you can craft, so change it with the wrench and linker like anything else.', ...KITS.map((k) => `${k.name[0]}: ${k.page[0]}`)].join('\n\n'),
     ['Højreklik på jorden med et sæt for at bygge det foran dig, klar til brug. Alt i et sæt er almindelige blokke og de samme enheder, du kan lave, så du kan ændre det med skruenøglen og forbinderen som alt andet.', ...KITS.map((k) => `${k.name[1]}: ${k.page[1]}`)].join('\n\n'),
+  ],
+  muncher_helmet: [
+    'Wear it and hold sneak, with no block in your hand: its jaws eat the block you look at. Blocks feed you (melons, hay and leaves the most), and ores give experience. Nothing drops, and bedrock, chests and devices are never eaten.\n\nThe more you eat, the better you get while you wear it. 50 blocks: Haste. 200: Speed. 500: Strength and more Haste. 1000: two extra hearts. 2500: two more hearts and Resistance. And the jaws bite faster.\n\nServers: /scriptevent mechatronics:munch off (Bedrock) or /gamerule mechatronics:helmet_eating false (Java).',
+    'Tag den på, og snig uden en blok i hånden: dens kæber spiser den blok, du kigger på. Blokke mætter dig (meloner, hø og blade mest), og malm giver erfaring. Intet falder ud, og grundfjeld, kister og enheder bliver aldrig spist.\n\nJo mere du spiser, jo bedre bliver du, mens du har den på. 50 blokke: hast. 200: fart. 500: styrke og mere hast. 1000: to ekstra hjerter. 2500: to hjerter mere og modstand. Og kæberne bider hurtigere.\n\nServere: /scriptevent mechatronics:munch off (Bedrock) eller /gamerule mechatronics:helmet_eating false (Java).',
   ],
   rules: [
     'Moving parts never take bedrock, portals, spawners, beds, doors or blocks with contents (chests, signs and the like). A part that would run into a block stops. When a part is back at rest it is ordinary blocks again: build on it and it moves the new blocks next time.\n\nServers: /scriptevent mechatronics:moving off (Bedrock) or /gamerule mechatronics:block_moving false (Java) stops all motion; ...:bite off or the gamerule mechatronics:moving_parts_hurt turns off damage.',

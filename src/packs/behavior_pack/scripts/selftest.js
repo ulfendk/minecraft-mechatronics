@@ -4,6 +4,8 @@ import { deviceAt, setActive, trigger } from './devices.js';
 import { buildKit, frame } from './kit.js';
 import { ACTUATORS, isSpin } from './pose.js';
 import { getDevice } from './store.js';
+import { eatBlock } from './muncher.js';
+import { foodOf, levelOf, toNext, xpOf } from './muncher_rules.js';
 import { NS } from './util.js';
 
 /**
@@ -27,6 +29,16 @@ export function selfTest(only = '') {
   for (const id of ITEMS) {
     try { new ItemStack(id, 1); } catch { fails.push(`item ${id}`); }
   }
+
+  // The Muncher Helmet's rules, and eating a block.
+  check(levelOf(0) === 0 && levelOf(49) === 0 && levelOf(50) === 1 && levelOf(2500) === 5 && toNext(49) === 1, 'muncher levels');
+  check(foodOf('minecraft:melon_block') === 4 && foodOf('minecraft:stone') === 0.25, 'muncher food');
+  check(xpOf('minecraft:diamond_ore') === 5 && xpOf('minecraft:stone') === 0, 'muncher xp');
+  const meal = set({ x: 0, y: -50, z: 0 }, 'minecraft:hay_block');
+  const ate = eatBlock(dim, meal);
+  check(ate?.food === 4 && is({ x: 0, y: -50, z: 0 }, 'minecraft:air'), `helmet eats hay (${JSON.stringify(ate)})`);
+  const rock = set({ x: 1, y: -50, z: 0 }, 'minecraft:bedrock');
+  check(eatBlock(dim, rock) === undefined && is({ x: 1, y: -50, z: 0 }, 'minecraft:bedrock'), 'helmet does not eat bedrock');
 
   // A: hinge facing east with a three block arm standing on its front block, powered by a redstone block.
   const hinge = set({ x: 10, y: -50, z: 10 }, `${NS}:hinge`, { 'minecraft:block_face': 'west' });

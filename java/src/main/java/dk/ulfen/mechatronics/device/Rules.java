@@ -25,7 +25,7 @@ public final class Rules {
 	public static double[] ROTATE_SPEEDS, SLIDE_SPEEDS;
 	public static int STEP_TICKS, MAX_PART, MAX_BOX, LINK_RANGE;
 	public static float BITE_DAMAGE;
-	public static Pattern NEVER, REPLACEABLE;
+	public static Pattern NEVER, REPLACEABLE, KEEP;
 
 	private Rules() {}
 
@@ -65,6 +65,8 @@ public final class Rules {
 		BITE_DAMAGE = r.get("biteDamage").getAsFloat();
 		NEVER = Pattern.compile(r.get("never").getAsString());
 		REPLACEABLE = Pattern.compile(r.get("replaceable").getAsString());
+		KEEP = Pattern.compile(r.get("keep").getAsString());
+		Muncher.load(r.getAsJsonObject("muncher"));
 	}
 
 	private static double[] doubles(com.google.gson.JsonArray a) {
