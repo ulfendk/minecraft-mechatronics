@@ -1,5 +1,5 @@
 import { BlockPermutation, ItemStack, system, world } from '@minecraft/server';
-import { ITEMS, KITS } from './data.js';
+import { HELMETS, ITEMS, KITS } from './data.js';
 import { deviceAt, setActive, trigger } from './devices.js';
 import { buildKit, frame } from './kit.js';
 import { ACTUATORS, isSpin } from './pose.js';
@@ -28,6 +28,10 @@ export function selfTest(only = '') {
   const is = (p, id) => dim.getBlock(p)?.typeId === id;
   for (const id of ITEMS) {
     try { new ItemStack(id, 1); } catch { fails.push(`item ${id}`); }
+  }
+  // Every look of the Muncher Helmet is a wearable helmet that wears out.
+  for (const id of HELMETS) {
+    try { check(new ItemStack(id, 1).getComponent('minecraft:durability')?.maxDurability === 275, `${id} wears out`); } catch { fails.push(`helmet ${id}`); }
   }
 
   // The Muncher Helmet's rules, and eating a block.

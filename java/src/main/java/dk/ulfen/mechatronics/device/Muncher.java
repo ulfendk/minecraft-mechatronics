@@ -109,6 +109,15 @@ public final class Muncher {
 		return !Rules.KEEP.matcher(id.getPath()).matches();
 	}
 
+	/** The helmet grows with its wearer: shows the look of the wearer's level (MuncherHelmetRenderer). */
+	public static boolean dress(ServerPlayer player, int level) {
+		var helmet = player.getItemBySlot(EquipmentSlot.HEAD);
+		if (!helmet.is(ModRegistry.MUNCHER_HELMET) || helmet.getOrDefault(ModRegistry.MUNCHER_LOOK, 0) == level) return false;
+		if (level == 0) helmet.remove(ModRegistry.MUNCHER_LOOK);
+		else helmet.set(ModRegistry.MUNCHER_LOOK, level);
+		return true;
+	}
+
 	public static boolean wearing(ServerPlayer player) {
 		return player.getItemBySlot(EquipmentSlot.HEAD).is(ModRegistry.MUNCHER_HELMET);
 	}
@@ -165,7 +174,10 @@ public final class Muncher {
 			if (s.effects) takeEffects(player, s, level);
 			return;
 		}
-		if (tick % 20 == 0) giveEffects(player, s, level);
+		if (tick % 20 == 0) {
+			giveEffects(player, s, level);
+			dress(player, level);
+		}
 		s.wait -= 2;
 		if (!player.isShiftKeyDown() || s.wait > 0 || player.isSpectator() || !player.mayBuild()) return;
 		if (player.getMainHandItem().getItem() instanceof BlockItem) return; // sneaking to place a block
@@ -202,6 +214,7 @@ public final class Muncher {
 			player.connection.send(new ClientboundSetTitleTextPacket(Component.translatable("mechatronics.munch.level", reached)));
 			world.playSound(null, player.blockPosition(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 1F, 1F);
 			giveEffects(player, s, reached);
+			if (dress(player, reached)) world.sendParticles(net.minecraft.core.particles.ParticleTypes.TOTEM_OF_UNDYING, player.getX(), player.getEyeY() + 0.4, player.getZ(), 30, 0.3, 0.3, 0.3, 0.3);
 		}
 	}
 

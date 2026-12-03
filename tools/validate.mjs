@@ -84,6 +84,24 @@ for (const f of await files(join(BP, 'items'), '.json')) {
   if (!lang.has(it.components['minecraft:display_name'].value)) err(`${id}: no name in en_US.lang`);
 }
 
+// Attachables: their geometry and texture exist, and the texture is the size the geometry says.
+const attachGeo = new Map();
+for (const f of await files(join(RP, 'models', 'entity'), '.json')) for (const g of (await json(f))['minecraft:geometry'] ?? []) attachGeo.set(g.description.identifier, g);
+for (const f of await files(join(RP, 'attachables'), '.json')) {
+  const a = (await json(f))['minecraft:attachable'].description;
+  if (!bedrockIds.has(a.identifier)) err(`${f}: no item ${a.identifier}`);
+  const g = attachGeo.get(a.geometry.default);
+  const tex = join(RP, `${a.textures.default}.png`);
+  if (!g) { err(`${f}: no geometry ${a.geometry.default}`); continue; }
+  if (!(await exists(tex))) { err(`${f}: no texture ${a.textures.default}`); continue; }
+  const png = PNG.sync.read(await readFile(tex));
+  if (png.width !== g.description.texture_width || png.height !== g.description.texture_height) err(`${f}: texture ${png.width}x${png.height}, geometry says ${g.description.texture_width}x${g.description.texture_height}`);
+  for (const c of g.bones.flatMap((b) => b.cubes)) {
+    const [w, h, d] = c.size.map(Math.floor), [u, v] = c.uv;
+    if (u + 2 * (w + d) > png.width || v + d + h > png.height) err(`${f}: a cube's texture is outside ${tex}`);
+  }
+}
+
 // Recipes only use our own ids that exist.
 for (const f of await files(join(BP, 'recipes'), '.json')) {
   const text = await readFile(f, 'utf8');

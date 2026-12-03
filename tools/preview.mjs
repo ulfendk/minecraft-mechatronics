@@ -17,6 +17,7 @@ for (const b of blocks) {
 }
 thumbs.push(renderVoxels(helmetVoxels(), { size: 256, yaw: -30, pitch: 20 }));
 await writeFile(join(OUT, 'muncher_helmet.png'), thumbs[thumbs.length - 1]);
+await writeFile(join(OUT, 'muncher_levels.png'), sheet([0, 1, 2, 3, 4, 5].map((l) => renderVoxels(helmetVoxels(l), { size: 256, yaw: -30, pitch: 20, scale: 140 })), { cols: 6 }));
 await writeFile(join(OUT, 'sheet.png'), sheet(thumbs, { cols: 5 }));
 const all = [];
 for (const kit of KITS) {

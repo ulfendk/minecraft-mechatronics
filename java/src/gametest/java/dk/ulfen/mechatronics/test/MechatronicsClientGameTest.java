@@ -1,18 +1,24 @@
 package dk.ulfen.mechatronics.test;
 
+import dk.ulfen.mechatronics.ModRegistry;
 import dk.ulfen.mechatronics.device.DeviceData;
 import dk.ulfen.mechatronics.device.Devices;
 import dk.ulfen.mechatronics.device.Kit;
+import dk.ulfen.mechatronics.device.Muncher;
+import dk.ulfen.mechatronics.device.MuncherData;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.minecraft.client.CameraType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.world.entity.EquipmentSlot;
 
 /**
  * Starts a real client, builds the shark and screenshots it with its mouth open, while the jaw
- * snaps shut (block displays mid-swing) and shut (screenshots land in build/run/clientGameTest/screenshots).
+ * snaps shut (block displays mid-swing) and shut, then wears the Muncher Helmet at every level and
+ * screenshots it from the front (screenshots land in build/run/clientGameTest/screenshots).
  */
 public class MechatronicsClientGameTest implements FabricClientGameTest {
 	@Override
@@ -48,6 +54,30 @@ public class MechatronicsClientGameTest implements FabricClientGameTest {
 				if (pose != 45) throw new AssertionError("Jaw not open again: " + pose);
 			});
 			context.takeScreenshot("shark_open_again");
+			// The Muncher Helmet at every level: it follows the wearer's count of blocks eaten.
+			server.runCommand("tp @a 40 -60 0 0 0");
+			server.runCommand("item replace entity @a armor.head with mechatronics:muncher_helmet");
+			context.runOnClient(client -> {
+				client.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+			});
+			for (int level = 0; level < Muncher.LEVELS.size(); level++) {
+				int at = Muncher.LEVELS.get(level).at();
+				server.runOnServer(s -> {
+					for (var player : s.getPlayerList().getPlayers()) MuncherData.of(s).set(player.getUUID(), at);
+				});
+				context.waitTicks(30);
+				int want = level;
+				server.runOnServer(s -> {
+					for (var player : s.getPlayerList().getPlayers()) {
+						int look = player.getItemBySlot(EquipmentSlot.HEAD).getOrDefault(ModRegistry.MUNCHER_LOOK, 0);
+						if (look != want) throw new AssertionError("Helmet look " + look + ", not " + want);
+					}
+				});
+				context.takeScreenshot("helmet_" + level);
+			}
+			context.runOnClient(client -> {
+				client.options.setCameraType(CameraType.FIRST_PERSON);
+			});
 		}
 	}
 }

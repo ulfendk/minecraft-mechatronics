@@ -19,7 +19,10 @@ import dk.ulfen.mechatronics.item.KitItem;
 import dk.ulfen.mechatronics.item.ToolItem;
 import net.fabricmc.fabric.api.creativetab.v1.FabricCreativeModeTab;
 import net.fabricmc.fabric.api.gamerule.v1.GameRuleBuilder;
+import com.mojang.serialization.Codec;
 import net.minecraft.core.Registry;
+import net.minecraft.core.component.DataComponentType;
+import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
@@ -59,6 +62,8 @@ public final class ModRegistry {
 	public static final Map<String, Item> KITS = new java.util.LinkedHashMap<>();
 	public static GameRule<Boolean> MOVING_RULE, BITE_RULE, HELMET_EATING;
 	public static Item MUNCHER_HELMET;
+	/** Which look (level) the Muncher Helmet shows: set on the worn helmet to its wearer's level (Muncher.dress). */
+	public static DataComponentType<Integer> MUNCHER_LOOK;
 
 	/** The Muncher Helmet: iron-helmet protection, its own look, repaired with steel plates. */
 	private static final ResourceKey<EquipmentAsset> MUNCHER_ASSET = ResourceKey.create(EquipmentAssets.ROOT_ID, Identifier.fromNamespaceAndPath("mechatronics", "muncher"));
@@ -73,6 +78,8 @@ public final class ModRegistry {
 	}
 
 	static void register() {
+		MUNCHER_LOOK = Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE, id("muncher_look"),
+			DataComponentType.<Integer>builder().persistent(Codec.intRange(0, 5)).networkSynchronized(ByteBufCodecs.VAR_INT).build());
 		Rules.load();
 		MOVING_RULE = GameRuleBuilder.forBoolean(true).category(GameRuleCategory.MISC).buildAndRegister(id("block_moving"));
 		BITE_RULE = GameRuleBuilder.forBoolean(true).category(GameRuleCategory.MISC).buildAndRegister(id("moving_parts_hurt"));

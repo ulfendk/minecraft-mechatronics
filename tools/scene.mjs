@@ -5,7 +5,7 @@ import { blocks, blockTextures, TOOTH_BOXES } from '../src/blocks.mjs';
 import { kitBlocks, kitDevice } from '../src/kits/index.mjs';
 import { ACTUATORS, DIRS, layout, quarterTurns, rotateDir } from '../src/lib/pose.mjs';
 import { paint, shade, grain } from '../src/lib/texture.mjs';
-import { muncherLayer } from '../src/lib/armor.mjs';
+import { faceRects, muncherLooks } from '../src/lib/muncher_looks.mjs';
 
 const deg = Math.PI / 180;
 const decode = (buf) => PNG.sync.read(buf);
@@ -53,7 +53,6 @@ function faces(id, facing) {
   const bare = id.replace(/^.*:/, '');
   const b = blocks.find((x) => x.id === bare && id.startsWith('mechatronics:'));
   const all = (t) => ({ north: t, south: t, east: t, west: t, up: t, down: t });
-  if (id === 'mechatronics:muncher_helmet') return { north: 'helmet_front', south: 'helmet_back', east: 'helmet_left', west: 'helmet_right', up: 'helmet_top', down: 'helmet_top' };
   if (!b) return all(bare);
   if (b.kind === 'actuator') {
     const f = all(b.tex.side);
@@ -68,6 +67,7 @@ function faces(id, facing) {
 
 /** Voxel: { x, y, z, id, facing?, box? } -> renderable boxes. */
 function boxesOf(v) {
+  if (v.boxes) return v.boxes;
   const f = faces(v.id, v.facing ?? 'north');
   const bare = v.id.replace(/^minecraft:/, '');
   if (bare === 'stone_button') {
@@ -127,7 +127,7 @@ export function renderVoxels(voxels, opts = {}) {
           p[va] = w ? b.max[va] : b.min[va];
           return p;
         };
-        quads.push({ p: [corner(0, 0), corner(1, 0), corner(1, 1), corner(0, 1)].map(rot), tex: texture(b.f[face.n]), s: face.s, axis: face.axis, b, face });
+        quads.push({ p: [corner(0, 0), corner(1, 0), corner(1, 1), corner(0, 1)].map(rot), tex: b.sample ? null : texture(b.f[face.n]), s: face.s, axis: face.axis, b, face });
       }
     }
   }
@@ -166,14 +166,19 @@ export function renderVoxels(voxels, opts = {}) {
           if (z >= zbuf[k]) continue;
           const u = w0 * uv[ia][0] + w1 * uv[ib][0] + w2 * uv[ic][0];
           const v = w0 * uv[ia][1] + w1 * uv[ib][1] + w2 * uv[ic][1];
-          const t = q.tex;
-          const tx = Math.min(15, Math.floor(u * 16)), ty = Math.min(15, Math.floor((1 - v) * 16));
-          const ti = (ty * t.width + tx) * 4;
-          if (t.data[ti + 3] < 128) continue;
+          let col;
+          if (q.b.sample) col = q.b.sample(q.face.n, u, v);
+          else {
+            const t = q.tex;
+            const tx = Math.min(15, Math.floor(u * 16)), ty = Math.min(15, Math.floor((1 - v) * 16));
+            const ti = (ty * t.width + tx) * 4;
+            col = t.data.subarray(ti, ti + 4);
+          }
+          if (col[3] < 128) continue;
           zbuf[k] = z;
-          png.data[k * 4] = t.data[ti] * q.s;
-          png.data[k * 4 + 1] = t.data[ti + 1] * q.s;
-          png.data[k * 4 + 2] = t.data[ti + 2] * q.s;
+          png.data[k * 4] = col[0] * q.s;
+          png.data[k * 4 + 1] = col[1] * q.s;
+          png.data[k * 4 + 2] = col[2] * q.s;
           png.data[k * 4 + 3] = 255;
         }
     };
@@ -229,21 +234,34 @@ export function kitVoxels(kit, at = {}, { ground = true } = {}) {
   return [...cells.values()].map((v) => ({ ...v, id: v.id.includes(':') ? v.id : `minecraft:${v.id}` }));
 }
 
-/** The Muncher Helmet as a head-sized cube, painted with the faces of its armour texture. */
-export function helmetVoxels() {
-  const layer = PNG.sync.read(muncherLayer());
-  const crop = (x0, y0) => PNG.sync.write((() => {
-    const out = new PNG({ width: 16, height: 16 });
-    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
-      const s = ((y0 + (y >> 1)) * 64 + x0 + (x >> 1)) * 4;
-      out.data.set(layer.data.subarray(s, s + 4), (y * 16 + x) * 4);
-    }
-    return out;
-  })());
-  for (const [name, x, y] of [['helmet_top', 8, 0], ['helmet_right', 0, 8], ['helmet_front', 8, 8], ['helmet_left', 16, 8], ['helmet_back', 24, 8]]) {
-    cache.set(name, decode(crop(x, y)));
-  }
-  return [{ x: 0, y: 0, z: 0, id: 'mechatronics:muncher_helmet', facing: 'north' }];
+/**
+ * The Muncher Helmet's look at a level (src/lib/muncher_looks.mjs): its boxes, painted with its
+ * box UV texture, the face towards north. One voxel unit is a block; the model is in pixels.
+ */
+export function helmetVoxels(level = 0) {
+  const look = muncherLooks()[level];
+  const tex = PNG.sync.read(look.png);
+  const boxes = look.boxes.map((b) => {
+    const [w, h, d] = b.size;
+    const r = faceRects(b);
+    const sample = (face, a, c) => {
+      const [u0, v0, fw, fh] = r[face];
+      const at = {
+        north: [a * w, (1 - c) * h], south: [(1 - a) * w, (1 - c) * h],
+        west: [(1 - c) * d, (1 - a) * h], east: [c * d, (1 - a) * h],
+        up: [a * w, (1 - c) * d], down: [a * w, c * d],
+      }[face];
+      const x = u0 + Math.min(fw - 1, Math.floor(at[0])), y = v0 + Math.min(fh - 1, Math.floor(at[1]));
+      const i = (y * tex.width + x) * 4;
+      return tex.data.subarray(i, i + 4);
+    };
+    return {
+      min: [b.from[0] / 16, -(b.from[1] + h) / 16, b.from[2] / 16],
+      max: [(b.from[0] + w) / 16, -b.from[1] / 16, (b.from[2] + d) / 16],
+      sample,
+    };
+  });
+  return [{ x: 0, y: 0, z: 0, id: 'mechatronics:muncher_helmet', boxes }];
 }
 
 /** A single block, front towards the viewer. */

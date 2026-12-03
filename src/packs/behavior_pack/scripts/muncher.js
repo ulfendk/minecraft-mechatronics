@@ -1,12 +1,11 @@
 // The Muncher Helmet: wear it and hold sneak (with no block in your hand), and its jaws eat the
 // block you look at. Blocks feed you, ores give experience, and the more you eat, the better you
 // get (muncher_rules.js, from src/lib/muncher.mjs; the Java mod follows the same rules).
-import { BlockTypes, EquipmentSlot, GameMode, system, world } from '@minecraft/server';
-import { KEEP } from './data.js';
+import { BlockTypes, EquipmentSlot, GameMode, ItemStack, system, world } from '@minecraft/server';
+import { HELMETS, KEEP } from './data.js';
 import { foodOf, LEVELS, levelOf, REACH, toNext, xpOf } from './muncher_rules.js';
 import { NS } from './util.js';
 
-const HELMET = `${NS}:muncher_helmet`;
 const EATEN = `${NS}:eaten`;
 const RULE = `${NS}:munch_off`;
 const bare = (id) => id.replace(/^minecraft:/, '');
@@ -92,20 +91,46 @@ function status(player, count) {
   } catch {}
 }
 
+/**
+ * The helmet grows with its wearer: swaps the worn helmet for the look of the wearer's level
+ * (HELMETS: the item itself, then a hidden copy per level), keeping its wear, enchantments and name.
+ */
+export function dress(player, level) {
+  let eq;
+  try { eq = player.getComponent('minecraft:equippable'); } catch {}
+  const worn = eq?.getEquipment(EquipmentSlot.Head);
+  const want = HELMETS[Math.min(level, HELMETS.length - 1)];
+  if (!worn || !HELMETS.includes(worn.typeId) || worn.typeId === want) return false;
+  const next = new ItemStack(want, 1);
+  try { next.getComponent('minecraft:durability').damage = worn.getComponent('minecraft:durability').damage; } catch {}
+  try {
+    const had = worn.getComponent('minecraft:enchantable')?.getEnchantments() ?? [];
+    if (had.length) next.getComponent('minecraft:enchantable')?.addEnchantments(had);
+  } catch {}
+  try { if (worn.nameTag) next.nameTag = worn.nameTag; } catch {}
+  try { const lore = worn.getLore(); if (lore.length) next.setLore(lore); } catch {}
+  try { next.keepOnDeath = worn.keepOnDeath; next.lockMode = worn.lockMode; } catch {}
+  try { eq.setEquipment(EquipmentSlot.Head, next); } catch { return false; }
+  return true;
+}
+
 let tick = 0;
 function step() {
   tick += 2;
   for (const player of world.getAllPlayers()) {
     if (!player.isValid) continue;
     const s = liveOf(player);
-    const wearing = equipped(player, EquipmentSlot.Head)?.typeId === HELMET;
+    const wearing = HELMETS.includes(equipped(player, EquipmentSlot.Head)?.typeId);
     const count = eatenBy(player);
     const level = levelOf(count);
     if (!wearing) {
       if (s.effects) takeEffects(player, s, level);
       continue;
     }
-    if (tick % 20 === 0) giveEffects(player, s, level);
+    if (tick % 20 === 0) {
+      giveEffects(player, s, level);
+      dress(player, level);
+    }
     s.wait -= 2;
     if (!player.isSneaking || s.wait > 0 || !munchAllowed()) continue;
     const held = equipped(player, EquipmentSlot.Mainhand)?.typeId;
@@ -138,6 +163,7 @@ function step() {
         player.dimension.playSound('random.levelup', player.location);
       } catch {}
       giveEffects(player, s, reached);
+      if (dress(player, reached)) try { player.dimension.spawnParticle('minecraft:totem_particle', { ...player.getHeadLocation(), y: player.getHeadLocation().y + 0.5 }); } catch {}
     }
   }
 }

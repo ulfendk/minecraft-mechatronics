@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.4.0] - 2026-12-03
+- The Muncher Helmet grows with you: a new look at every level. It gets bigger and gains jaws, hinges, antennae, a brow, a crest, side tanks and finally horns, and goes from steel to gunmetal, copper and gold. It follows whoever wears it, and keeps its wear, enchantments and name.
+- Website: the helmet at every level.
+
 ## [0.3.0] - 2026-12-02
 - Muncher Helmet: a steel helmet with jaws. Wear it and hold sneak (with no block in your hand) to eat the block you look at. Blocks feed you, ores give experience, and the more you eat, the better you get while you wear it: Haste, Speed, Strength, extra hearts and Resistance, and the jaws bite faster. Bedrock, chests and other blocks with contents are never eaten. Servers can turn it off.
 - Website: a section about the helmet.

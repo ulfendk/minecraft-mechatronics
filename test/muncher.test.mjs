@@ -51,3 +51,42 @@ test('the helmet is an item with a recipe, names and a handbook page', () => {
   assert.equal(da.get('item.mechatronics:muncher_helmet.name'), 'Grovæder-hjelm');
   for (let l = 1; l < LEVELS.length; l++) assert.ok(da.get(`mechatronics.munch.level.${l}`));
 });
+
+test('the helmet grows with every level, and its textures fit', async () => {
+  const { muncherLooks, bedrockGeometry, faceRects } = await import('../src/lib/muncher_looks.mjs');
+  const { PNG } = await import('pngjs');
+  const looks = muncherLooks();
+  assert.equal(looks.length, LEVELS.length);
+  const width = (l) => l.boxes[0].size[0];
+  for (let i = 1; i < looks.length; i++) {
+    assert.ok(width(looks[i]) >= width(looks[i - 1]), `level ${i} is not smaller`);
+    assert.ok(looks[i].boxes.length > looks[i - 1].boxes.length, `level ${i} has more parts`);
+  }
+  assert.ok(width(looks[5]) > width(looks[0]));
+  for (const look of looks) {
+    const png = PNG.sync.read(look.png);
+    assert.equal(png.width, look.width);
+    assert.equal(png.height, look.height);
+    // Every face is painted, and no two boxes share texels.
+    const owner = new Map();
+    for (const b of look.boxes) for (const [u, v, w, h] of Object.values(faceRects(b))) {
+      for (let y = v; y < v + h; y++) for (let x = u; x < u + w; x++) {
+        assert.ok(x < look.width && y < look.height, `level ${look.level} ${b.name} outside the texture`);
+        assert.equal(png.data[(y * png.width + x) * 4 + 3], 255, `level ${look.level} ${b.name} unpainted at ${x},${y}`);
+        const k = `${x},${y}`;
+        assert.ok(!owner.has(k) || owner.get(k) === b.name, `level ${look.level} ${b.name} overlaps ${owner.get(k)} at ${k}`);
+        owner.set(k, b.name);
+      }
+    }
+    // Bedrock's geometry is the same boxes with y up: the shell's bottom sits just under the head (y 23).
+    const geo = bedrockGeometry(look, 'geometry.test')['minecraft:geometry'][0];
+    assert.equal(geo.bones[0].name, 'head');
+    assert.equal(geo.bones[0].cubes[0].origin[1], 23);
+    assert.equal(geo.description.texture_width, look.width);
+  }
+});
+
+test('the Muncher Helmet page mentions that it grows', () => {
+  const en = new Map(langEntries('en_US', { description: '', version: '0' }));
+  assert.match([...en.values()].join('\n'), /helmet grows/);
+});

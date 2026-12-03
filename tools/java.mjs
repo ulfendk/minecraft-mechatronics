@@ -94,7 +94,7 @@ export function poseFixtures() {
   return out;
 }
 
-export async function buildJava({ blocks, items, recipes, langs, icon, kits, helmetLayer, pages, OUT }) {
+export async function buildJava({ blocks, items, recipes, langs, icon, kits, helmetLayer, looks, pages, OUT }) {
   await rm(OUT, { recursive: true, force: true });
   const A = join(OUT, 'assets', NS);
   const D = join(OUT, 'data', NS);
@@ -127,11 +127,13 @@ export async function buildJava({ blocks, items, recipes, langs, icon, kits, hel
   // Data the mod reads at startup.
   await write(join(OUT, NS, 'rules.json'), {
     settings: SETTINGS, speeds: SPEEDS, stepTicks: STEP_TICKS, maxPart: MAX_PART, maxBox: MAX_BOX, linkRange: LINK_RANGE, biteDamage: BITE_DAMAGE,
-    programs: PROGRAMS, never: patternRegex(NEVER), keep: patternRegex(KEEP), muncher: { reach: MUNCHER.REACH, levels: MUNCHER.LEVELS, food: MUNCHER.FOOD, xp: MUNCHER.XP }, replaceable: patternRegex(REPLACEABLE), pages,
+    programs: PROGRAMS, never: patternRegex(NEVER), keep: patternRegex(KEEP), muncher: { reach: MUNCHER.REACH, levels: MUNCHER.LEVELS, food: MUNCHER.FOOD, xp: MUNCHER.XP, looks: looks.map((l) => ({ width: l.width, height: l.height, boxes: l.boxes.map((b) => ({ from: b.from, size: b.size, uv: b.uv })) })) }, replaceable: patternRegex(REPLACEABLE), pages,
   });
   await write(join(OUT, NS, 'kits.json'), kits);
   // The Muncher Helmet as worn.
   await write(join(A, 'textures', 'entity', 'equipment', 'humanoid', 'muncher.png'), helmetLayer);
+  // How it looks at each level (MuncherHelmetRenderer draws it from the boxes in rules.json).
+  for (const look of looks) await write(join(A, 'textures', 'entity', `muncher_${look.level}.png`), look.png);
   await write(join(D, 'tags', 'item', 'repairs_muncher_helmet.json'), { values: [`${NS}:steel_plate`] });
   await write(join(A, 'equipment', 'muncher.json'), { layers: { humanoid: [{ texture: `${NS}:muncher` }] } });
   await write(join(OUT, NS, 'pose_fixtures.json'), poseFixtures());

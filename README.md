@@ -15,7 +15,7 @@ A Minecraft **Bedrock Edition** add-on and **Java Edition** (Fabric) mod with bu
 - **Back exactly as built.** Every pose is worked out from the part as it was at rest, so returning to rest gives the build back block for block. At rest it is ordinary blocks: build on it and the new blocks move too.
 - Players and mobs **ride along** on moving parts. A part that **closes on someone bites** (Java: `/gamerule mechatronics:moving_parts_hurt false`, Bedrock: `/scriptevent mechatronics:bite off`).
 - **Eight ready-made kits**, each built ready wired with one click on the ground: a **Shark** that snaps its jaw shut when you walk into its mouth, a castle **Drawbridge**, a **Swing Bridge** over a canal, a glass **Elevator**, a **Windmill**, a **Carousel** you can ride, a **Dragon** that flaps its wings when you come close, and a **Secret Vault** behind a bookcase.
-- **Muncher Helmet**: wear it and hold sneak (with no block in your hand) and its steel jaws eat the block you look at. Blocks feed you, ores give experience, and the more you eat the better you get: Haste at 50 blocks, Speed at 200, Strength at 500, extra hearts at 1000 and 2500 (Java: `/gamerule mechatronics:helmet_eating false`, Bedrock: `/scriptevent mechatronics:munch off`).
+- **Muncher Helmet**: wear it and hold sneak (with no block in your hand) and its steel jaws eat the block you look at. Blocks feed you, ores give experience, and the more you eat the better you get: Haste at 50 blocks, Speed at 200, Strength at 500, extra hearts at 1000 and 2500 (Java: `/gamerule mechatronics:helmet_eating false`, Bedrock: `/scriptevent mechatronics:munch off`). The helmet grows as you level up: bigger, with more jaws and gadgets, from steel to gold with horns.
 - **Safe for your world**: never moves bedrock, portals, spawners, blocks with contents (chests, signs, …), beds, doors or falling blocks, and stops when something is in the way. All motion can be turned off (Java: `/gamerule mechatronics:block_moving false`, Bedrock: `/scriptevent mechatronics:moving off`).
 - A Mechatronics Handbook for every player. English and Danish.
 
@@ -70,7 +70,7 @@ How motion works: when an actuator leaves rest it stores its part as offsets fro
 | `src/lib/pose.mjs` | The shared rules: settings, speeds, layouts, steps, programs |
 | `src/blocks.mjs`, `src/items.mjs` | Blocks (with painted textures) and items, recipes |
 | `src/movable.mjs` | Which blocks a part may take along and move into (and which the helmet never eats) |
-| `src/lib/muncher.mjs`, `src/lib/armor.mjs` | The Muncher Helmet's rules (levels, food, experience) and its look |
+| `src/lib/muncher.mjs`, `src/lib/muncher_looks.mjs` | The Muncher Helmet's rules (levels, food, experience) and its look at every level (Bedrock geometry, Java model, textures) |
 | `src/kits/` | The kits: one file each, plus `index.mjs` (the data both editions build them from) |
 | `src/lang.mjs`, `src/i18n.mjs` | In-game texts and website texts, English and Danish |
 | `src/packs/behavior_pack/scripts/` | The Bedrock scripts (devices, motion, tools, kit, handbook, selftest) |

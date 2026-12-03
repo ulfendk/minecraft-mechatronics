@@ -376,6 +376,9 @@ public class MechatronicsGameTests {
 		if (!is(helper, 2, 2, 2, Blocks.AIR)) helper.fail("Hay not eaten");
 		if (muncher.get(player.getUUID()) != 50) helper.fail("Count " + muncher.get(player.getUUID()) + ", not 50");
 		if (!player.hasEffect(net.minecraft.world.effect.MobEffects.HASTE)) helper.fail("No Haste at level 1");
+		// And the helmet grows: it shows the level 1 look.
+		int look = player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD).getOrDefault(dk.ulfen.mechatronics.ModRegistry.MUNCHER_LOOK, 0);
+		if (look != 1) helper.fail("Helmet look " + look + ", not 1");
 		// Not sneaking: nothing is eaten.
 		player.setShiftKeyDown(false);
 		put(helper, 2, 2, 2, Blocks.STONE);

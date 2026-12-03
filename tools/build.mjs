@@ -12,6 +12,7 @@ import { buildItem, items, recipes } from '../src/items.mjs';
 import { kitsData } from '../src/kits/index.mjs';
 import { KEEP, NEVER, patternRegex, REPLACEABLE } from '../src/movable.mjs';
 import { muncherLayer } from '../src/lib/armor.mjs';
+import { bedrockGeometry, muncherLooks } from '../src/lib/muncher_looks.mjs';
 import { langEntries, LOCALES, pageParagraphs } from '../src/lang.mjs';
 import { buildJava } from './java.mjs';
 
@@ -93,29 +94,43 @@ export async function build({ quiet = false } = {}) {
 
   // Items
   const itemTextures = {};
+  const looks = muncherLooks();
   for (const item of items) {
     await write(join(BP, 'items', `${item.id}.json`), buildItem(item));
     await write(join(RP, 'textures', 'items', NS, `${item.id}.png`), item.icon);
     itemTextures[`${NS}_${item.id}`] = { textures: `textures/items/${NS}/${item.id}` };
     if (item.armor) {
-      // Worn on the head with the vanilla helmet geometry and our own armour layer.
-      await write(join(RP, 'attachables', `${item.id}.json`), {
-        format_version: '1.10.0',
-        'minecraft:attachable': {
-          description: {
-            identifier: `${NS}:${item.id}`,
-            materials: { default: 'armor', enchanted: 'armor_enchanted' },
-            textures: { default: `textures/models/armor/${NS}_muncher_1`, enchanted: 'textures/misc/enchanted_item_glint' },
-            geometry: { default: 'geometry.player.armor.helmet' },
-            scripts: { parent_setup: 'variable.helmet_layer_visible = 0.0;' },
-            render_controllers: ['controller.render.armor'],
+      // The helmet grows with its wearer's level (src/lib/muncher_looks.mjs): level 0 is the item
+      // itself, levels 1-5 are hidden copies the scripts swap in (scripts/muncher.js).
+      for (const look of looks) {
+        const id = look.level ? `${item.id}_${look.level}` : item.id;
+        if (look.level) {
+          const copy = buildItem({ ...item, id });
+          copy['minecraft:item'].description.menu_category = { category: 'none' };
+          copy['minecraft:item'].components['minecraft:icon'] = `${NS}_${item.id}`;
+          copy['minecraft:item'].components['minecraft:display_name'] = { value: `item.${NS}:${item.id}.name` };
+          await write(join(BP, 'items', `${id}.json`), copy);
+        }
+        const geometry = `geometry.${NS}.muncher_${look.level}`;
+        await write(join(RP, 'models', 'entity', `${NS}_muncher_${look.level}.geo.json`), bedrockGeometry(look, geometry));
+        await write(join(RP, 'textures', 'models', 'armor', `${NS}_muncher_${look.level}.png`), look.png);
+        await write(join(RP, 'attachables', `${id}.json`), {
+          format_version: '1.10.0',
+          'minecraft:attachable': {
+            description: {
+              identifier: `${NS}:${id}`,
+              materials: { default: 'armor', enchanted: 'armor_enchanted' },
+              textures: { default: `textures/models/armor/${NS}_muncher_${look.level}`, enchanted: 'textures/misc/enchanted_item_glint' },
+              geometry: { default: geometry },
+              scripts: { parent_setup: 'variable.helmet_layer_visible = 0.0;' },
+              render_controllers: ['controller.render.armor'],
+            },
           },
-        },
-      });
+        });
+      }
     }
   }
   const helmetLayer = muncherLayer();
-  await write(join(RP, 'textures', 'models', 'armor', `${NS}_muncher_1.png`), helmetLayer);
   await write(join(RP, 'textures', 'item_texture.json'), { resource_pack_name: NS, texture_name: 'atlas.items', texture_data: itemTextures });
 
   const recipeList = recipes();
@@ -134,6 +149,7 @@ export async function build({ quiet = false } = {}) {
     `export const KEEP = new RegExp(${JSON.stringify(patternRegex(KEEP))});`,
     `export const KITS = ${JSON.stringify(kits)};`,
     `export const ITEMS = ${JSON.stringify([...items.map((i) => `${NS}:${i.id}`), ...blocks.filter((b) => b.kind !== 'rod').map((b) => `${NS}:${b.id}`)])};`,
+    `export const HELMETS = ${JSON.stringify(looks.map((l) => `${NS}:muncher_helmet${l.level ? `_${l.level}` : ''}`))};`,
     `export const PAGES = ${JSON.stringify(pageParagraphs())};`,
     '',
   ].join('\n'));
@@ -150,7 +166,7 @@ export async function build({ quiet = false } = {}) {
   }
   for (const pack of [BP, RP]) await write(join(pack, 'texts', 'languages.json'), LOCALES);
 
-  await buildJava({ blocks, items, recipes: recipeList, langs, icon, kits, helmetLayer, pages: pageParagraphs(), OUT: join(ROOT, 'java', 'src', 'generated', 'resources') });
+  await buildJava({ blocks, items, recipes: recipeList, langs, icon, kits, helmetLayer, looks, pages: pageParagraphs(), OUT: join(ROOT, 'java', 'src', 'generated', 'resources') });
 
   if (!quiet) console.log(`Built ${blocks.length} blocks (${blocks.map((b) => b.id).join(', ')}) and ${items.length} items (${items.map((i) => i.id).join(', ')}), ${kits.length} kits (${kits.map((k) => `${k.id} ${k.blocks.length}`).join(', ')} blocks)`);
   return { blocks, items, kits, version: pkg.version };

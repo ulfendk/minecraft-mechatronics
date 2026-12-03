@@ -1,9 +1,13 @@
 package dk.ulfen.mechatronics.client;
 
+import dk.ulfen.mechatronics.ModRegistry;
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.rendering.v1.ArmorRenderer;
 
-/** Nothing client-only yet: blocks render from their generated models, moving parts as block displays. */
+/** Blocks render from their generated models, moving parts as block displays; the Muncher Helmet grows with its level. */
 public class MechatronicsClient implements ClientModInitializer {
 	@Override
-	public void onInitializeClient() {}
+	public void onInitializeClient() {
+		ArmorRenderer.register(context -> new MuncherHelmetRenderer(), ModRegistry.MUNCHER_HELMET);
+	}
 }

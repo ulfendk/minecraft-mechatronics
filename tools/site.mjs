@@ -41,6 +41,8 @@ for (const kit of KITS) {
   }
 }
 await writeFile(join(OUT, 'img', 'muncher_helmet.png'), renderVoxels(helmetVoxels(), { size: 320, yaw: -30, pitch: 20 }));
+// The helmet at every level, all at the same scale, so you can see it grow.
+for (let level = 0; level <= 5; level++) await writeFile(join(OUT, 'img', `muncher_helmet_${level}.png`), renderVoxels(helmetVoxels(level), { size: 192, yaw: -30, pitch: 20, scale: 105 }));
 // The shark's first view keeps its old address (the README shows it).
 await mkdir(join(OUT, 'img', 'shark'), { recursive: true });
 await copyFile(join(OUT, 'img', 'kits', 'shark_0.png'), join(OUT, 'img', 'shark', '45.png'));
@@ -156,6 +158,10 @@ h2 { font-size: 2rem; margin: 0 0 8px; }
 .levels { border-collapse: collapse; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; width: 100%; max-width: 520px; }
 .levels th, .levels td { padding: 8px 14px; text-align: left; border-bottom: 1px solid var(--line); }
 .levels td:first-child { font-weight: 700; color: var(--accent); width: 7em; }
+.grow { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 12px; list-style: none; padding: 0; margin: 12px 0 0; }
+.grow li { background: linear-gradient(180deg, #2b2f33 0, #4c535a 100%); color: #f3f4f5; border-radius: 12px; padding: 8px; text-align: center; }
+.grow img { width: 100%; height: auto; display: block; }
+.grow small { opacity: 0.75; }
 @media (max-width: 640px) { .helmet { grid-template-columns: 1fr; } .helmet > img { max-width: 220px; } }
 .steps.wide { grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); }
 .note { color: var(--muted); font-size: .92rem; }
@@ -292,6 +298,11 @@ ${t.helmetLevels.slice(1).map(([n, what]) => `            <tr><td>${esc(n)}</td>
         <p class="note">${t.helmetNote}</p>
       </div>
     </div>
+    <h3>${esc(t.helmetGrowTitle)}</h3>
+    <p>${esc(t.helmetGrow)}</p>
+    <ol class="grow">
+${[0, 1, 2, 3, 4, 5].map((level) => `      <li><img src="${up}img/muncher_helmet_${level}.png" alt="" width="192" height="192" loading="lazy"><span>${esc(t.helmetLevelLabel.replace('%d', level))}<br><small>${esc(level ? t.helmetLevels[level][0] : '0')} ${esc(t.helmetEaten)}</small></span></li>`).join('\n')}
+    </ol>
   </section>
 
   <section id="blocks">
