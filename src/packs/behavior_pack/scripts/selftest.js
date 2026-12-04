@@ -31,7 +31,10 @@ export function selfTest(only = '') {
   }
   // Every look of the Muncher Helmet is a wearable helmet that wears out.
   for (const id of HELMETS) {
-    try { check(new ItemStack(id, 1).getComponent('minecraft:durability')?.maxDurability === 275, `${id} wears out`); } catch { fails.push(`helmet ${id}`); }
+    try {
+      const d = new ItemStack(id, 1).getComponent('minecraft:durability');
+      check(d?.maxDurability === 275, `${id} wears out (${d?.maxDurability})`);
+    } catch (e) { fails.push(`helmet ${id}: ${e}`); }
   }
 
   // The Muncher Helmet's rules, and eating a block.
